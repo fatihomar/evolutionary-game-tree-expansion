@@ -1,0 +1,24 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build & packaging
+build/
+dist/
+*.egg-info/
+
+# Environment & local temporary files
+.env
+*.log
+.DS_Store
+Thumbs.db

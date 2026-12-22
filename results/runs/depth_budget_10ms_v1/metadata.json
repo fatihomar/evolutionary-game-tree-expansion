@@ -1,0 +1,189 @@
+{
+  "run_id": "depth_budget_10ms_v1",
+  "mode": "full",
+  "status": "COMPLETED",
+  "started_utc": "2026-12-22T15:37:46.894252+00:00",
+  "finished_utc": "2026-12-22T15:38:44.494203+00:00",
+  "command": [
+    "python",
+    "-m",
+    "src.experiments.depth_budget",
+    "--mode",
+    "full",
+    "--run-id",
+    "depth_budget_10ms_v1"
+  ],
+  "environment": {
+    "git_sha": "c874e3764823acb2bbb855897ffa6c8488a8ed61",
+    "git_branch": "mohamad/experimental-evaluation",
+    "git_tracked_dirty": false,
+    "git_tracked_dirty_count": 0,
+    "git_untracked_entries_count": 5,
+    "git_tracked_diff_sha256": null,
+    "experiments_code_sha256": "fd24a25e77d3a28c120f98f74b730e1874ea0ec9935bfe90c02017ed8f86b5a3",
+    "python_version": "3.11.9",
+    "python_implementation": "CPython",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "cpu_count": 8,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    }
+  },
+  "dataset": {
+    "path": "results/datasets/test_positions_60.json",
+    "name": "stage9_test_60",
+    "dataset_seed": 20260,
+    "positions_used": 60,
+    "content_sha256": "f7b8aaebc84e1db8d8a9a31c07582413eae4441221ad3d1dd741b3f6a4fa087d",
+    "file_sha256": "f9757349ce6288f3e2d5112fb47c0f12f8378147a4d03b4d461933ebdc120c7f"
+  },
+  "ga_weights": {
+    "path": "artifacts/member3_ga/ga_final_weights.json",
+    "training_seed": 101,
+    "file_sha256": "00760b63cd99d744b9f0dc10fc328f4b77789e04dfb7272e46674e4388318941"
+  },
+  "protocol": {
+    "budget_ms": 10.0,
+    "depth_cap": 8,
+    "cumulative_iterative_deepening": true,
+    "budget_semantics": "Cumulative iterative deepening starting at depth 1 (NOT a fresh budget per depth). Because src/search has no internal mid-search timeout interruption, the call that crosses budget_ms completes before halting; achieved_depth records strictly the last depth completed within budget_ms (0 if depth 1 exceeded budget_ms), and overshoot_ms records the exact excess time beyond budget_ms.",
+    "algorithms": [
+      "minimax",
+      "alphabeta_default",
+      "random_ordering",
+      "center_first",
+      "handcrafted",
+      "ga_frozen"
+    ],
+    "runner_spec_ids": [
+      "minimax",
+      "alphabeta_default",
+      "random_ordering_s7001",
+      "random_ordering_s7002",
+      "random_ordering_s7003",
+      "random_ordering_s7004",
+      "random_ordering_s7005",
+      "random_ordering_s7006",
+      "random_ordering_s7007",
+      "random_ordering_s7008",
+      "random_ordering_s7009",
+      "random_ordering_s7010",
+      "center_first",
+      "handcrafted",
+      "ga_frozen_t101"
+    ],
+    "random_ordering_seeds": [
+      7001,
+      7002,
+      7003,
+      7004,
+      7005,
+      7006,
+      7007,
+      7008,
+      7009,
+      7010
+    ],
+    "warmup_positions": 5,
+    "repeats": 3,
+    "interleaved_rotation": true,
+    "gc_collect_before_repeat": true
+  },
+  "verification": {
+    "expected_raw_rows": 2700,
+    "actual_raw_rows": 2700,
+    "unique_keys_verified": true
+  },
+  "outputs": {
+    "achievable_depth_raw_csv": "results/runs/depth_budget_10ms_v1/achievable_depth_raw.csv",
+    "achievable_depth_summary_csv": "results/runs/depth_budget_10ms_v1/achievable_depth_summary.csv",
+    "achievable_depth_raw_bytes": 356132,
+    "achievable_depth_summary_bytes": 638
+  },
+  "elapsed_wall_sec": 57.6149,
+  "summary_by_algorithm": [
+    {
+      "algorithm": "minimax",
+      "position_seed_units": 60,
+      "mean_achieved_depth": 2.25,
+      "median_achieved_depth": 2.0,
+      "min_achieved_depth": 2.0,
+      "max_achieved_depth": 4.0,
+      "pct_reaching_depth_3_plus": 21.67,
+      "pct_reaching_depth_4_plus": 3.33,
+      "mean_total_cumulative_ms": 24.2513,
+      "mean_overshoot_ms": 14.2513,
+      "max_overshoot_ms": 33.8336
+    },
+    {
+      "algorithm": "alphabeta_default",
+      "position_seed_units": 60,
+      "mean_achieved_depth": 3.1,
+      "median_achieved_depth": 3.0,
+      "min_achieved_depth": 2.0,
+      "max_achieved_depth": 7.0,
+      "pct_reaching_depth_3_plus": 70.0,
+      "pct_reaching_depth_4_plus": 25.0,
+      "mean_total_cumulative_ms": 22.1074,
+      "mean_overshoot_ms": 12.1074,
+      "max_overshoot_ms": 45.872
+    },
+    {
+      "algorithm": "random_ordering",
+      "position_seed_units": 600,
+      "mean_achieved_depth": 3.03,
+      "median_achieved_depth": 3.0,
+      "min_achieved_depth": 2.0,
+      "max_achieved_depth": 8.0,
+      "pct_reaching_depth_3_plus": 69.83,
+      "pct_reaching_depth_4_plus": 21.67,
+      "mean_total_cumulative_ms": 20.9456,
+      "mean_overshoot_ms": 10.9476,
+      "max_overshoot_ms": 51.7746
+    },
+    {
+      "algorithm": "center_first",
+      "position_seed_units": 60,
+      "mean_achieved_depth": 3.5333,
+      "median_achieved_depth": 3.0,
+      "min_achieved_depth": 2.0,
+      "max_achieved_depth": 8.0,
+      "pct_reaching_depth_3_plus": 98.33,
+      "pct_reaching_depth_4_plus": 28.33,
+      "mean_total_cumulative_ms": 17.2863,
+      "mean_overshoot_ms": 7.584,
+      "max_overshoot_ms": 25.3564
+    },
+    {
+      "algorithm": "handcrafted",
+      "position_seed_units": 60,
+      "mean_achieved_depth": 4.0167,
+      "median_achieved_depth": 3.0,
+      "min_achieved_depth": 3.0,
+      "max_achieved_depth": 8.0,
+      "pct_reaching_depth_3_plus": 100.0,
+      "pct_reaching_depth_4_plus": 46.67,
+      "mean_total_cumulative_ms": 15.4561,
+      "mean_overshoot_ms": 5.9329,
+      "max_overshoot_ms": 17.768
+    },
+    {
+      "algorithm": "ga_frozen",
+      "position_seed_units": 60,
+      "mean_achieved_depth": 3.9667,
+      "median_achieved_depth": 3.0,
+      "min_achieved_depth": 2.0,
+      "max_achieved_depth": 8.0,
+      "pct_reaching_depth_3_plus": 98.33,
+      "pct_reaching_depth_4_plus": 45.0,
+      "mean_total_cumulative_ms": 14.9047,
+      "mean_overshoot_ms": 5.4067,
+      "max_overshoot_ms": 18.4619
+    }
+  ]
+}

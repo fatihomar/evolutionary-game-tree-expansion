@@ -1,0 +1,13 @@
+depth,algorithm,expected_comparisons,observed_comparisons,missing_comparisons,score_matches,score_failed,value_agreement_pct,value_agreement_status,move_optimal_count,move_optimal_failed,move_optimal_pct,exact_move_agreement_count,exact_move_agreement_pct
+3,alphabeta_default,60,60,0,60,0,100.0,defined,60,0,100.0,60,100.0
+3,center_first,60,60,0,60,0,100.0,defined,60,0,100.0,51,85.0
+3,ga_frozen,60,60,0,60,0,100.0,defined,60,0,100.0,48,80.0
+3,handcrafted,60,60,0,60,0,100.0,defined,60,0,100.0,50,83.3333
+3,minimax,60,60,0,60,0,100.0,defined,60,0,100.0,60,100.0
+3,random_ordering,600,600,0,600,0,100.0,defined,600,0,100.0,512,85.3333
+4,alphabeta_default,60,60,0,60,0,100.0,defined,60,0,100.0,60,100.0
+4,center_first,60,60,0,60,0,100.0,defined,60,0,100.0,54,90.0
+4,ga_frozen,60,60,0,60,0,100.0,defined,60,0,100.0,52,86.6667
+4,handcrafted,60,60,0,60,0,100.0,defined,60,0,100.0,53,88.3333
+4,minimax,60,60,0,60,0,100.0,defined,60,0,100.0,60,100.0
+4,random_ordering,600,600,0,600,0,100.0,defined,600,0,100.0,524,87.3333

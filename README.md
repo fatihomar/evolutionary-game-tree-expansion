@@ -11,11 +11,11 @@
 - [7. Connect Four Environment](#7-connect-four-environment)
 - [8. Technologies Used](#8-technologies-used)
 - [9. Project Structure](#9-project-structure)
-- [10. Getting Started](#10-getting-started)
-- [11. Performance Evaluation](#11-performance-evaluation)
+- [10. Getting Started (Installation, Tests & Experiments)](#10-getting-started-installation-tests--experiments)
+- [11. Experimental Results, Key Findings & Limitations](#11-experimental-results-key-findings--limitations)
 - [12. Team Members](#12-team-members)
 - [13. Project Scope](#13-project-scope)
-- [14. Expected Outcome](#14-expected-outcome)
+- [14. Documentation](#14-documentation)
 
 ---
 
@@ -58,8 +58,8 @@ The system operates as a layered decision-making and evaluation pipeline:
 3. **Baseline Search (Minimax):** Minimax explores the game tree to a specified depth and serves as the reference baseline for optimal score verification.
 4. **Branch Pruning (Alpha-Beta Pruning):** Alpha-Beta Pruning searches the same game tree while maintaining upper and lower bounds to skip branches that cannot improve the outcome.
 5. **Move Prioritization (Move Ordering):** Before expanding child nodes, Move Ordering sorts legal moves so promising tactical and positional moves are examined first.
-6. **Evolutionary Weight Optimization (Genetic Algorithm):** A planned Genetic Algorithm component evolves the numerical weights used by feature-based Move Ordering to reduce search effort.
-7. **Experimental Comparison:** Controlled evaluation compares all search configurations across shared board positions and search depths using objective efficiency and correctness metrics.
+6. **Evolutionary Weight Optimization (Genetic Algorithm):** A Real-Coded Genetic Algorithm (`src/ga/`) evolves the 7 numerical weights used by feature-based Move Ordering to reduce search effort.
+7. **Experimental Comparison:** Controlled evaluation (`src/experiments/`) compares search configurations across shared unseen board positions, search depths, a unified time budget, and a fair tournament using objective efficiency, correctness, and statistical metrics.
 
 ---
 
@@ -117,17 +117,17 @@ Move Ordering changes **only the order of exploration**, not the search objectiv
 
 ## 5. Genetic Algorithm Optimization
 
-The **Genetic Algorithm (GA)** component is planned as the evolutionary optimization layer connected to weighted Move Ordering:
+The **Genetic Algorithm (GA)** component (`src/ga/`) serves as the evolutionary optimization layer connected to weighted Move Ordering:
 
 - **Chromosome Representation:** Each individual chromosome encodes a 7-element real-valued weight vector corresponding directly to the seven Move Ordering features (`MoveOrderingWeights.from_vector()`).
-- **Population Initialization:** A diverse initial population of candidate weight vectors is generated within defined numeric bounds.
-- **Fitness Evaluation:** Each chromosome is converted into a `MoveOrderer` and evaluated inside Alpha-Beta Pruning across standardized Connect Four positions to measure search efficiency (such as minimizing visited nodes).
-- **Selection:** Higher-fitness chromosomes are selected as parents for the next generation.
-- **Crossover:** Parent weight vectors are recombined to produce offspring inheriting effective weight combinations.
-- **Mutation:** Controlled perturbations are applied to gene values to maintain diversity and avoid premature convergence.
-- **Generation-Based Optimization:** The evolutionary cycle repeats over multiple generations to search for weights that improve pruning efficiency.
+- **Population Initialization:** A diverse hybrid initial population of candidate weight vectors is generated within gene-specific numeric bounds (`DEFAULT_WEIGHTS`, perturbed variants, and uniform random exploration).
+- **Fitness Evaluation:** Each chromosome is converted into a `MoveOrderer` and evaluated inside Alpha-Beta Pruning across standardized Connect Four positions to minimize mean expanded nodes while strictly checking Minimax equivalence.
+- **Selection:** Higher-fitness chromosomes are selected via tournament selection as parents for the next generation.
+- **Crossover:** Parent weight vectors are recombined via arithmetic crossover to produce offspring inheriting effective weight combinations.
+- **Mutation:** Gene-specific Gaussian perturbations are applied to maintain diversity and avoid premature convergence.
+- **Generation-Based Optimization:** The evolutionary cycle repeats over multiple generations with elitism to search for weights that improve pruning efficiency.
 
-> Note: The Genetic Algorithm module is a planned component and has not yet been implemented; its effectiveness will be assessed empirically once implemented and benchmarked.
+> Note: The Genetic Algorithm module (`src/ga/`, Stage 8) and the frozen `D2 (seed=101)` weight vector (`artifacts/member3_ga/ga_final_weights.json`) are implemented and evaluated independently in Stage 9 (`src/experiments/`, `docs/experimental_evaluation.md`).
 
 ---
 
@@ -137,15 +137,15 @@ The system is organized into four modular components with strict unidirectional 
 
 - **Game Engine (`src/game/`):** Encapsulates Connect Four state representation, gravity, rules, move application/undo, cloning, and win/draw detection. Has zero dependencies on upper layers.
 - **Search Engine (`src/search/`):** Implements heuristic evaluation, Minimax, Fail-Soft Alpha-Beta Pruning, Move Ordering, and search instrumentation (`SearchStats`, `SearchResult`). Interacts exclusively with the public `ConnectFourGame` API.
-- **Evolutionary AI *(Planned)*:** Evolves 7-weight chromosomes and passes them to the search engine's Move Ordering interface to evaluate fitness.
-- **Evaluation and Integration *(Planned)*:** Executes controlled comparative benchmarks across search configurations, collects metrics, and generates statistical summaries and visualizations.
+- **Evolutionary AI (`src/ga/`):** Evolves 7-weight chromosomes and passes them to the search engine's Move Ordering interface to evaluate fitness.
+- **Evaluation and Integration (`src/experiments/`):** Executes controlled comparative benchmarks across search configurations, collects metrics, and generates statistical summaries and visualizations. *(Interactive UI / Stage 10 remains planned.)*
 
 ```mermaid
 flowchart LR
     GE["Game Engine\n(Connect Four Rules, Board,\nMake/Undo, Win/Draw)"]
     SE["Search Engine\n(Minimax, Alpha-Beta,\nEvaluator, Move Ordering)"]
-    GA["Evolutionary AI (Planned)\n(Genetic Algorithm,\n7-Weight Chromosomes)"]
-    EV["Evaluation & Integration (Planned)\n(Benchmarks, Metrics,\nAnalysis & Visualization)"]
+    GA["Evolutionary AI\n(Genetic Algorithm,\n7-Weight Chromosomes)"]
+    EV["Evaluation & Integration\n(Benchmarks, Metrics,\nAnalysis & Visualization)"]
 
     SE -->|"Uses public game API\n(make_move, undo_move, legal moves)"| GE
     GA -->|"Supplies 7-feature\nMoveOrderingWeights"| SE
@@ -185,11 +185,11 @@ Based on the repository configuration (`requirements.txt`, `pytest.ini`, and Git
 
 | Technology | Role in the Project |
 | :--- | :--- |
-| **Python** | Primary implementation language for the game engine, search algorithms, and planned evolutionary/evaluation modules. |
-| **Pytest** | Automated unit and equivalence testing framework (`pytest.ini`). |
-| **NumPy** | Numerical computation support for planned evolutionary optimization and experiment processing. |
-| **Pandas** | Tabular data organization and statistical analysis for planned experimental evaluation. |
-| **Matplotlib** | Charting and visualization for planned benchmark comparisons and GA convergence plots. |
+| **Python** | Primary implementation language for the game engine, search algorithms, evolutionary optimization, and evaluation modules. |
+| **Pytest** | Automated unit, equivalence, and integration testing framework (`pytest.ini`). |
+| **NumPy** | Numerical computation and paired bootstrap resampling for experimental analysis. |
+| **Pandas** | Tabular data organization and statistical aggregation in `src/experiments/analysis.py`. |
+| **Matplotlib** | Charting and visualization for benchmark comparisons and GA convergence plots in `src/experiments/plots.py`. |
 | **Git** | Distributed version control and feature-branch workflow. |
 | **GitHub** | Repository hosting, pull requests, and peer code reviews. |
 
@@ -197,41 +197,37 @@ Based on the repository configuration (`requirements.txt`, `pytest.ini`, and Git
 
 ## 9. Project Structure
 
-The repository currently contains the following files and directories:
+The repository is organized into modular layers with unidirectional dependencies:
 
 ```text
 evolutionary-game-tree-expansion/
-├── docs/
+├── artifacts/
+│   └── member3_ga/                 # Frozen GA weights (D2, seed=101), Stage 8 datasets & demo log
+├── docs/                           # Turkish academic stage documentation
+│   ├── requirements_analysis.md
 │   ├── architecture_design.md
-│   └── requirements_analysis.md
+│   ├── game_engine.md
+│   ├── genetic_algorithm.md
+│   └── experimental_evaluation.md  # Stage 9 full experimental evaluation report
+├── results/                        # Frozen Stage 9 datasets, raw CSVs, analysis tables & figures
+│   ├── datasets/                   # test_positions_60.json, dev_positions_6.json, manifest
+│   ├── training/                   # 10-seed D2 GA convergence history & trained weights
+│   ├── runs/                       # Fixed-depth, 10-seed GA, 10 ms depth budget & 400-game tournament
+│   └── analysis/                   # Offline Bootstrap CSV tables, JSON report & 5 Turkish PNG plots
+├── scripts/
+│   └── member3_ga/                 # Interactive CLI demo and Stage 8 benchmark script
 ├── src/
 │   ├── __init__.py
-│   ├── game/
-│   │   ├── __init__.py
-│   │   ├── board.py
-│   │   ├── constants.py
-│   │   ├── engine.py
-│   │   └── exceptions.py
-│   └── search/
-│       ├── __init__.py
-│       ├── alphabeta.py
-│       ├── evaluator.py
-│       ├── minimax.py
-│       ├── move_ordering.py
-│       └── stats.py
+│   ├── game/                       # [Member 1] Connect Four board, rules, make/undo, clone
+│   ├── search/                     # [Member 2] Minimax, Alpha-Beta, evaluator, move ordering, stats
+│   ├── ga/                         # [Member 3] Real-coded GA chromosome, operators, fitness, positions
+│   └── experiments/                # [Member 4] Independent datasets, runner, training, depth budget, tournament, analysis, plots
 ├── tests/
-│   ├── __init__.py
-│   ├── game/
-│   │   ├── __init__.py
-│   │   ├── test_board.py
-│   │   ├── test_edge_cases.py
-│   │   └── test_engine.py
-│   └── search/
-│       ├── __init__.py
-│       ├── test_alphabeta.py
-│       ├── test_equivalence.py
-│       ├── test_minimax.py
-│       └── test_move_ordering.py
+│   ├── game/                       # Game engine unit & edge-case tests (59)
+│   ├── search/                     # Search & equivalence tests (116)
+│   ├── ga/                         # Genetic algorithm tests (67)
+│   ├── experiments/                # Experimental evaluation, correctness & analysis tests (31)
+│   └── integration/                # End-to-end Stage 9 pipeline integration test (1)
 ├── .gitignore
 ├── pytest.ini
 ├── README.md
@@ -240,28 +236,26 @@ evolutionary-game-tree-expansion/
 
 ---
 
-## 10. Getting Started
+## 10. Getting Started (Installation, Tests & Experiments)
 
 ### Prerequisites
 
-- Python 3.13 or a compatible Python 3.12+ version.
+- Python `3.11+` (Stage 8 and Stage 9 experiments were verified on `Python 3.11.9`).
 - Git.
 - Visual Studio Code or another Python-compatible editor.
 
-### Clone Repository
+### Installation
 
 ```bash
 git clone https://github.com/fatihomar/evolutionary-game-tree-expansion.git
 cd evolutionary-game-tree-expansion
 ```
 
-### Create Virtual Environment
-
 **Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\activate
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 **Linux / macOS:**
@@ -269,42 +263,94 @@ python -m venv .venv
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### Install Dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### Run Tests
+### Running Tests
 
-```bash
-python -m pytest -v
+Run the full automated suite (`274` unit, equivalence, and integration tests):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+### Running Experiments
+
+All experimental modules run reproducibly from the repository root without modifying teammate modules:
+
+```powershell
+# Safe, bounded smoke run on 3 dev positions (writes to results/smoke/)
+.\.venv\Scripts\python.exe -m src.experiments.runner --run-id smoke_check
+
+# Full 6-method fixed-depth benchmark on 60 unseen positions (depths 3 & 4)
+.\.venv\Scripts\python.exe -m src.experiments.runner --mode full --run-id full_fixed_depth_repro
+
+# Cumulative 10 ms time-budget achievable depth benchmark
+.\.venv\Scripts\python.exe -m src.experiments.depth_budget --mode full --run-id depth_budget_repro
+
+# 400-game fair swapped-role tournament at depth 4 (40 openings x 2 roles x 5 opponents)
+.\.venv\Scripts\python.exe -m src.experiments.tournament --mode full --run-id tournament_repro
+
+# Offline statistical analysis (Bootstrap 95% CIs) & Turkish Matplotlib plots (no search re-run)
+.\.venv\Scripts\python.exe -m src.experiments.analysis --analysis-id stage9_analysis_repro
+.\.venv\Scripts\python.exe -m src.experiments.plots --analysis-dir results/analysis/stage9_analysis_repro
 ```
 
 ---
 
-## 11. Performance Evaluation
+## 11. Experimental Results, Key Findings & Limitations
 
-To evaluate search efficiency objectively, the project is structured to compare five search configurations under identical board positions, search depths, and heuristic evaluation settings:
+To evaluate search efficiency objectively, Stage 9 compares **six search configurations** under identical unseen board positions, search depths, and static leaf evaluation (`src/search/evaluator.py`):
 
-1. **Minimax** (unpruned baseline)
-2. **Alpha-Beta Pruning** (raw `0..6` move order)
-3. **Alpha-Beta with Center-First Ordering**
-4. **Alpha-Beta with Weighted Feature-Based Ordering** (static default weights)
-5. **Alpha-Beta with Genetic Algorithm-Optimized Weights** *(planned)*
+1. **Minimax** (`minimax_search`, unpruned baseline and value-correctness reference)
+2. **Alpha-Beta Pruning** (`move_orderer=None`, raw `0..6` move order)
+3. **Alpha-Beta with Random Move Ordering** (local seeded `random.Random` shuffling legal moves across 10 independent ordering seeds `7001..7010`)
+4. **Alpha-Beta with Center-First Ordering** (`center_first_orderer`)
+5. **Alpha-Beta with Weighted Feature-Based Ordering** (`DEFAULT_WEIGHTS`, handcrafted 7-feature baseline)
+6. **Alpha-Beta with Genetic Algorithm-Optimized Weights** (`ga_frozen`, `D2 seed=101` from `artifacts/member3_ga/ga_final_weights.json`, plus a separate 10-seed GA training evaluation `101..1010`)
 
-### Evaluation Metrics
+### Experimental Results (60 Unseen Positions, `dataset_seed=20260`)
 
-- **Visited Nodes:** Total nodes entered during search.
-- **Evaluated Nodes:** Total leaf and terminal evaluations performed.
-- **Cutoffs:** Number of pruning events where at least one sibling branch is skipped.
-- **Execution Time:** Wall-clock runtime per search call, accounting for ordering overhead.
-- **Search Equivalence:** Strict equality of `best_score` between Minimax and every Alpha-Beta configuration under identical conditions.
-- **Genetic Algorithm Fitness Progress:** Convergence of best and average population fitness across generations *(planned)*.
+All `1,800` primary fixed-depth comparisons and `1,200` multi-seed GA comparisons verified **`100.0%` Minimax `best_score` agreement** (`0` missing, `0` failed) and **`100.0%` legal, optimal moves**. Timing repeats (`5` balanced interleaved passes after warm-up) were collapsed by median per `(position, config)` before cross-position statistics (`n = 60`).
 
-Performance gains are treated as hypotheses to be demonstrated empirically through controlled multi-position experiments rather than assumed in advance.
+| Depth | Configuration | Mean Expanded Nodes (`95% CI`) | Mean Runtime (`ms`, `95% CI`) | Ordering Overhead *(Est.)* | Minimax Agreement |
+| :-: | :--- | :---: | :---: | :---: | :---: |
+| **3** | `minimax` | `44.93` `[43.1, 46.8]` | `14.47 ms` `[13.6, 15.4]` | `0.0%` | `100.0%` |
+| **3** | `alphabeta_default` | `29.90` `[28.1, 31.6]` | `5.45 ms` `[4.9, 6.0]` | `0.0%` | `100.0%` |
+| **3** | `random_ordering` *(10 seeds)* | `28.21` `[26.7, 29.7]` | `5.45 ms` `[4.9, 6.0]` | `1.7%` | `100.0%` |
+| **3** | `center_first` | `23.77` `[22.1, 25.4]` | `4.10 ms` `[3.7, 4.5]` | `1.1%` | `100.0%` |
+| **3** | `handcrafted` (`DEFAULT`) | `18.18` `[16.9, 19.4]` | `3.82 ms` `[3.4, 4.2]` | `18.0%` | `100.0%` |
+| **3** | **`ga_frozen` (`D2, s=101`)** | **`18.12`** `[16.9, 19.3]` | **`3.22 ms`** `[2.9, 3.5]` | `20.3%` | `100.0%` |
+| **4** | `minimax` | `282.27` `[266.2, 298.4]` | `82.72 ms` `[77.6, 87.8]` | `0.0%` | `100.0%` |
+| **4** | `alphabeta_default` | `134.17` `[122.4, 146.1]` | `21.18 ms` `[19.0, 23.4]` | `0.0%` | `100.0%` |
+| **4** | `random_ordering` *(10 seeds)* | `118.23` `[109.7, 126.9]` | `17.66 ms` `[16.1, 19.3]` | `2.2%` | `100.0%` |
+| **4** | `center_first` | `89.10` `[79.9, 98.4]` | `10.80 ms` `[9.4, 12.2]` | `1.2%` | `100.0%` |
+| **4** | `handcrafted` (`DEFAULT`) | `60.67` `[54.2, 67.3]` | `7.61 ms` `[6.6, 8.7]` | `29.4%` | `100.0%` |
+| **4** | **`ga_frozen` (`D2, s=101`)** | **`60.33`** `[54.1, 66.8]` | **`6.71 ms`** `[5.8, 7.6]` | `37.6%` | `100.0%` |
+
+![Fixed-Depth Expanded Nodes and Runtime Comparison](results/analysis/stage9_analysis_v1/plots/fig1_nodes_and_time_by_depth.png)
+
+### Key Findings
+
+*Sign convention for Node Reduction (%):* $\text{Node Reduction (\%)} = 100 \times (1 - \sum \text{expanded}_{\text{GA}} / \sum \text{expanded}_{\text{Ref}})$ — **positive (`+`) means GA expanded fewer nodes than the reference; negative (`-`) means GA expanded more nodes.**
+
+- **Large system-level pruning and ordering gains (Depth 4, stratified paired bootstrap `95% CI`):** `ga_frozen` reduced expanded nodes by **`+78.63%`** (`12.32×` speedup) vs `minimax`, **`+55.03%`** (`3.15×`) vs `alphabeta_default`, **`+48.97%`** (`2.63×`) vs `random_ordering`, and **`+32.29%`** (`1.61×`) vs `center_first`. Despite `~29%–38%` Python feature-extraction overhead, the extra pruning more than pays for the ordering cost at depth 4 (`10.80 ms → 6.71–7.61 ms`).
+- **Primary ablation (`ga_frozen` vs `handcrafted`, same 7 features) and separate 10-seed GA summary:**
+  - **Frozen model (`ga_frozen`, `D2 seed=101`, `n = 60` paired-position `95% CI`):** **`+0.37%`** node reduction (`95% CI [-2.64%, +3.19%]`) at depth 3 and **`+0.55%`** (`95% CI [-2.40%, +3.62%]`) at depth 4 — both position-sampling CIs span `0%`.
+  - **Separate 10-seed GA training evaluation (`101..1010`, `n = 10` training-seed `95% CI` on the fixed 60 test positions):** mean node reduction vs `handcrafted` was **`-0.27% ± 0.45%`** (`95% CI [-0.52%, -0.01%]`, `2/10` seeds better — slightly below `0%`) at depth 3, and **`+0.04% ± 0.43%`** (`95% CI [-0.22%, +0.27%]`, `4/10` seeds better — spanning `0%`) at depth 4.
+  - Thus, on unseen positions, GA does **not** demonstrate statistically significant superiority over `DEFAULT_WEIGHTS`; most of the observed efficiency gain comes from Alpha-Beta pruning and the 7 tactical features.
+- **10 ms cumulative depth budget (`n = 60`):** Weighted 7-feature ordering achieved **`3.97`** plies (`ga_frozen`, `95% CI [3.68, 4.25]`) and **`4.02`** (`handcrafted`, `[3.73, 4.30]`) compared to **`3.53`** (`center_first`), **`3.10`** (`alphabeta_default`), and **`2.25`** (`minimax`).
+- **400-game swapped-role tournament (`d = 4`, `40` openings × `2` roles × `5` opponents):** `ga_frozen` achieved score rates from **`49.38%`** (vs `center_first`, `95% CI [43.12%, 55.62%]`) to **`53.12%`** (vs `handcrafted`, `[48.12%, 58.75%]`, and vs `random_ordering`, `[46.88%, 59.38%]`), and **`52.50%`** (`[46.25%, 58.75%]`) against both `alphabeta_default` and `minimax`. All five paired-opening `95%` CIs span `50%`, indicating **no statistically significant difference from parity (`50%`)** at this sample size (`40` opening pairs per opponent), while noting that finite-sample CIs cannot prove exact equivalence in playing strength and that small match differences arise from tie-breaking among equal-value optimal moves.
+- **Offline training vs. online search cost:** Replicating `D2` across 10 independent seeds on the original Stage 8 train/val splits reproduced `seed=101` bit-for-bit (`max_abs_diff = 0.0`) with one-time offline training cost of **`84.76 ± 5.89 s/seed`**. Online search runtime per move using the frozen weights (full Alpha-Beta search including 7-feature ordering, excluding one-time JSON weight loading) averaged **`3.22 ms`** (`d=3`) and **`6.71 ms`** (`d=4`).
+
+### Limitations
+
+- **Generalization gap & possible explanations:** While GA consistently improved fitness on the 60-position training split (`-19.10 → -18.78`) and 30-position validation split (`+4.00% ± 0.71%`), incremental gains over `DEFAULT_WEIGHTS` did not transfer strongly to the 60 unseen test positions. Possible explanations include weight saturation near the ceiling of the linear 7-feature space, mild overfitting to the 60-position training set, and finite test-sample variance; the current experiment does not isolate which single factor dominates.
+- **Feature-extraction overhead & OS jitter:** Computing 7 local features in pure Python accounts for `~18%–38%` of search runtime; on individual positions where pruning gains are small, overhead can offset node savings, and small wall-clock differences (`~0.6–0.9 ms`) between `ga_frozen` and `handcrafted` reflect OS/CPU jitter rather than structural speedup.
+- **Fixed-depth scope & timeout granularity:** Fixed-depth tests cover depths `3` and `4`, and because `src/search/` has no mid-search timeout hook, the 10 ms iterative-deepening experiment allows the budget-crossing depth call to finish while reporting `overshoot_ms` transparently.
+- **Control scope:** `random_ordering` controls for random move order rather than random weight search; no claim is made that GA outperforms alternative hyperparameter optimizers (e.g., grid search or Bayesian optimization).
+
+For complete tables, all five Turkish figures, statistical methods, and reproduction details, see [`docs/experimental_evaluation.md`](docs/experimental_evaluation.md).
 
 ---
 
@@ -340,17 +386,17 @@ This project is **not** based on Neural Networks or Deep Learning.
 
 ---
 
-## 14. Expected Outcome
+## 14. Documentation
 
-The intended final outcome is a clean, modular Connect Four AI research system demonstrating how evolutionary optimization can be integrated with classical game-tree search.
+Detailed Turkish academic documentation for each completed stage is maintained under `docs/`:
 
-The final experimental evaluation will investigate:
-
-- Whether evolved Move Ordering weights reduce the number of visited nodes compared to raw Alpha-Beta Pruning.
-- Whether optimized ordering improves overall pruning efficiency (`cutoffs`).
-- How weighted and evolved Move Ordering compare against the lightweight Center-First baseline.
-- Whether observed improvements remain consistent across diverse board positions and multiple search depths.
-- The practical trade-offs between node reduction and per-node feature-extraction execution time.
+| Stage | Document | Scope |
+| :---: | :--- | :--- |
+| **Stage 2** | [`docs/requirements_analysis.md`](docs/requirements_analysis.md) | Requirements analysis, acceptance criteria, and evaluation metrics. |
+| **Stage 3** | [`docs/architecture_design.md`](docs/architecture_design.md) | Layered modular architecture, API contracts, and technical decisions. |
+| **Stage 4** | [`docs/game_engine.md`](docs/game_engine.md) | Connect Four board mechanics, local win detection, and engine validation. |
+| **Stage 8** | [`docs/genetic_algorithm.md`](docs/genetic_algorithm.md) | Real-coded Genetic Algorithm design, ablation (`D1–D4`), and frozen `D2 (seed=101)` weights. |
+| **Stage 9** | [`docs/experimental_evaluation.md`](docs/experimental_evaluation.md) | Independent 6-method benchmarks, 10-seed training replication, 10 ms budget, 400-game tournament, Bootstrap 95% CIs, and figures. |
 
 ---
 

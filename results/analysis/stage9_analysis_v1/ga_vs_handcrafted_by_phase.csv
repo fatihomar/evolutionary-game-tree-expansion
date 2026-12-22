@@ -1,0 +1,7 @@
+depth,phase,n_paired_positions,ga_expanded_mean,handcrafted_expanded_mean,node_reduction_pct,node_reduction_ci95_low,node_reduction_ci95_high,node_reduction_status,ga_time_mean_ms,handcrafted_time_mean_ms,speedup,speedup_ci95_low,speedup_ci95_high,speedup_status,improved_positions,tied_positions,regressed_positions
+3,early,20,23.3,24.1,3.3195,-0.9309,7.0064,defined,4.4825,5.2645,1.1745,1.052,1.3055,defined,8,11,1
+3,midgame,20,18.6,17.8,-4.4944,-10.1408,0.5731,defined,3.4846,3.9247,1.1263,0.9752,1.286,defined,1,16,3
+3,late,20,12.45,12.65,1.581,-3.3091,7.4733,defined,1.6829,2.2692,1.3484,1.1738,1.4872,defined,1,18,1
+4,early,20,90.2,88.5,-1.9209,-5.7353,1.9683,defined,11.0152,12.3484,1.121,1.0097,1.2488,defined,7,4,9
+4,midgame,20,59.4,60.75,2.2222,-3.5201,8.5032,defined,6.4892,7.495,1.155,1.04,1.2806,defined,4,13,3
+4,late,20,31.4,32.75,4.1221,-0.1989,9.7451,defined,2.6368,2.9932,1.1352,1.0338,1.2903,defined,4,15,1

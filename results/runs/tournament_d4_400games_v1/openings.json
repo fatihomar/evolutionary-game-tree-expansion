@@ -1,0 +1,367 @@
+{
+  "openings_seed": 9101,
+  "opening_plies": 4,
+  "num_openings": 40,
+  "openings": [
+    {
+      "opening_id": "open_000",
+      "moves": [
+        0,
+        5,
+        0,
+        6
+      ]
+    },
+    {
+      "opening_id": "open_001",
+      "moves": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_002",
+      "moves": [
+        2,
+        4,
+        5,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_003",
+      "moves": [
+        3,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_004",
+      "moves": [
+        4,
+        1,
+        1,
+        6
+      ]
+    },
+    {
+      "opening_id": "open_005",
+      "moves": [
+        5,
+        4,
+        0,
+        3
+      ]
+    },
+    {
+      "opening_id": "open_006",
+      "moves": [
+        6,
+        6,
+        1,
+        4
+      ]
+    },
+    {
+      "opening_id": "open_007",
+      "moves": [
+        0,
+        4,
+        1,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_008",
+      "moves": [
+        1,
+        3,
+        0,
+        3
+      ]
+    },
+    {
+      "opening_id": "open_009",
+      "moves": [
+        2,
+        5,
+        5,
+        2
+      ]
+    },
+    {
+      "opening_id": "open_010",
+      "moves": [
+        3,
+        6,
+        2,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_011",
+      "moves": [
+        4,
+        0,
+        0,
+        6
+      ]
+    },
+    {
+      "opening_id": "open_012",
+      "moves": [
+        5,
+        6,
+        2,
+        3
+      ]
+    },
+    {
+      "opening_id": "open_013",
+      "moves": [
+        6,
+        3,
+        3,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_014",
+      "moves": [
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "opening_id": "open_015",
+      "moves": [
+        1,
+        4,
+        3,
+        6
+      ]
+    },
+    {
+      "opening_id": "open_016",
+      "moves": [
+        2,
+        3,
+        5,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_017",
+      "moves": [
+        3,
+        6,
+        3,
+        4
+      ]
+    },
+    {
+      "opening_id": "open_018",
+      "moves": [
+        4,
+        4,
+        3,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_019",
+      "moves": [
+        5,
+        0,
+        5,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_020",
+      "moves": [
+        6,
+        6,
+        2,
+        4
+      ]
+    },
+    {
+      "opening_id": "open_021",
+      "moves": [
+        0,
+        5,
+        5,
+        3
+      ]
+    },
+    {
+      "opening_id": "open_022",
+      "moves": [
+        1,
+        5,
+        5,
+        2
+      ]
+    },
+    {
+      "opening_id": "open_023",
+      "moves": [
+        2,
+        0,
+        4,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_024",
+      "moves": [
+        3,
+        4,
+        2,
+        4
+      ]
+    },
+    {
+      "opening_id": "open_025",
+      "moves": [
+        4,
+        4,
+        3,
+        2
+      ]
+    },
+    {
+      "opening_id": "open_026",
+      "moves": [
+        5,
+        1,
+        5,
+        6
+      ]
+    },
+    {
+      "opening_id": "open_027",
+      "moves": [
+        6,
+        3,
+        1,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_028",
+      "moves": [
+        0,
+        4,
+        4,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_029",
+      "moves": [
+        1,
+        5,
+        5,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_030",
+      "moves": [
+        2,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "opening_id": "open_031",
+      "moves": [
+        3,
+        6,
+        1,
+        5
+      ]
+    },
+    {
+      "opening_id": "open_032",
+      "moves": [
+        4,
+        5,
+        3,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_033",
+      "moves": [
+        5,
+        3,
+        1,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_034",
+      "moves": [
+        6,
+        4,
+        0,
+        3
+      ]
+    },
+    {
+      "opening_id": "open_035",
+      "moves": [
+        0,
+        5,
+        0,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_036",
+      "moves": [
+        1,
+        6,
+        5,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_037",
+      "moves": [
+        2,
+        0,
+        4,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_038",
+      "moves": [
+        3,
+        3,
+        1,
+        0
+      ]
+    },
+    {
+      "opening_id": "open_039",
+      "moves": [
+        4,
+        0,
+        2,
+        2
+      ]
+    }
+  ]
+}

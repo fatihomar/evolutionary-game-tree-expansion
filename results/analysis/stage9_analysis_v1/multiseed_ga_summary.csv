@@ -1,0 +1,3 @@
+depth,n_training_seeds,expanded_mean_across_seeds,expanded_std_across_seeds,expanded_ci95_low,expanded_ci95_high,node_reduction_vs_handcrafted_mean_pct,node_reduction_vs_handcrafted_std_pct,node_reduction_ci95_low_pct,node_reduction_ci95_high_pct,seeds_beating_handcrafted,elapsed_ms_mean_across_seeds,elapsed_ms_std_across_seeds,elapsed_ms_ci95_low,elapsed_ms_ci95_high
+3,10,18.2317,0.0818,18.185,18.2817,-0.2658,0.45,-0.5225,-0.0092,2,3.0004,0.0814,2.9569,3.0518
+4,10,60.645,0.2587,60.5033,60.8001,0.0357,0.4264,-0.217,0.2721,4,7.2234,0.2269,7.095,7.3609

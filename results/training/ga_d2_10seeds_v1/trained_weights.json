@@ -1,0 +1,332 @@
+{
+  "run_id": "ga_d2_10seeds_v1",
+  "base_config": {
+    "population_size": 20,
+    "generations": 20,
+    "search_depth": 3,
+    "crossover_rate": 0.8,
+    "mutation_rate": 0.25,
+    "mutation_scale": 0.15,
+    "tournament_size": 3,
+    "elitism_count": 2,
+    "derived_ratio": 0.4,
+    "perturbation_scale": 0.15,
+    "per_gene_alpha": false,
+    "bounds": [
+      {
+        "name": "w_win",
+        "lower": 0.0,
+        "upper": 20000.0
+      },
+      {
+        "name": "w_block",
+        "lower": 0.0,
+        "upper": 15000.0
+      },
+      {
+        "name": "w_center",
+        "lower": 0.0,
+        "upper": 100.0
+      },
+      {
+        "name": "w_three",
+        "lower": 0.0,
+        "upper": 500.0
+      },
+      {
+        "name": "w_two",
+        "lower": 0.0,
+        "upper": 200.0
+      },
+      {
+        "name": "w_opp_two",
+        "lower": 0.0,
+        "upper": 200.0
+      },
+      {
+        "name": "w_gift_penalty",
+        "lower": -5000.0,
+        "upper": 0.0
+      }
+    ],
+    "reference_algorithm": "auto",
+    "verify_best_move_training": false,
+    "verify_best_move_final": true,
+    "seed": 101,
+    "use_visited_tiebreak": true,
+    "multi_depth_depths": null,
+    "multi_depth_weights": null
+  },
+  "frozen_reference_seed": 101,
+  "frozen_reference_vector": [
+    17195.594165393486,
+    4688.04324278663,
+    41.46942025028256,
+    156.91390350562668,
+    19.183168887888815,
+    104.45691857686528,
+    -2406.4598739873322
+  ],
+  "models_by_seed": {
+    "101": {
+      "training_seed": 101,
+      "elapsed_time_sec": 96.3443,
+      "weights_vector": [
+        17195.594165393486,
+        4688.04324278663,
+        41.46942025028256,
+        156.91390350562668,
+        19.183168887888815,
+        104.45691857686528,
+        -2406.4598739873322
+      ],
+      "weights_named": {
+        "w_win": 17195.594165393486,
+        "w_block": 4688.04324278663,
+        "w_center": 41.46942025028256,
+        "w_three": 156.91390350562668,
+        "w_two": 19.183168887888815,
+        "w_opp_two": 104.45691857686528,
+        "w_gift_penalty": -2406.4598739873322
+      },
+      "best_train_mean_expanded": 18.8,
+      "val_reduction_percent": 4.485981,
+      "exact_match_frozen_d2_seed101": true,
+      "max_abs_diff_vs_frozen": 0.0
+    },
+    "202": {
+      "training_seed": 202,
+      "elapsed_time_sec": 94.0996,
+      "weights_vector": [
+        9376.948746366608,
+        5902.068708423068,
+        16.21181667215434,
+        35.208829970711605,
+        8.098842921464495,
+        40.959268386253896,
+        -1676.0782539861511
+      ],
+      "weights_named": {
+        "w_win": 9376.948746366608,
+        "w_block": 5902.068708423068,
+        "w_center": 16.21181667215434,
+        "w_three": 35.208829970711605,
+        "w_two": 8.098842921464495,
+        "w_opp_two": 40.959268386253896,
+        "w_gift_penalty": -1676.0782539861511
+      },
+      "best_train_mean_expanded": 18.8,
+      "val_reduction_percent": 4.485981,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 7818.645419026878
+    },
+    "303": {
+      "training_seed": 303,
+      "elapsed_time_sec": 86.3998,
+      "weights_vector": [
+        15784.402528573373,
+        3620.2078959225014,
+        40.06244978326771,
+        84.35307517869589,
+        19.65984239912164,
+        109.23773232685836,
+        -181.70906447385306
+      ],
+      "weights_named": {
+        "w_win": 15784.402528573373,
+        "w_block": 3620.2078959225014,
+        "w_center": 40.06244978326771,
+        "w_three": 84.35307517869589,
+        "w_two": 19.65984239912164,
+        "w_opp_two": 109.23773232685836,
+        "w_gift_penalty": -181.70906447385306
+      },
+      "best_train_mean_expanded": 18.733333333333334,
+      "val_reduction_percent": 4.11215,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 2224.750809513479
+    },
+    "404": {
+      "training_seed": 404,
+      "elapsed_time_sec": 81.8356,
+      "weights_vector": [
+        16989.335922793445,
+        7442.130379460104,
+        55.51750549115245,
+        113.3702383852373,
+        27.227751684597937,
+        152.80685613348217,
+        -1468.2884926830875
+      ],
+      "weights_named": {
+        "w_win": 16989.335922793445,
+        "w_block": 7442.130379460104,
+        "w_center": 55.51750549115245,
+        "w_three": 113.3702383852373,
+        "w_two": 27.227751684597937,
+        "w_opp_two": 152.80685613348217,
+        "w_gift_penalty": -1468.2884926830875
+      },
+      "best_train_mean_expanded": 18.733333333333334,
+      "val_reduction_percent": 4.11215,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 2754.0871366734746
+    },
+    "505": {
+      "training_seed": 505,
+      "elapsed_time_sec": 83.326,
+      "weights_vector": [
+        17774.47358838672,
+        7613.865631909505,
+        34.36440806040781,
+        59.62614750689147,
+        16.995410506463028,
+        78.48122303565881,
+        -1361.0568296200302
+      ],
+      "weights_named": {
+        "w_win": 17774.47358838672,
+        "w_block": 7613.865631909505,
+        "w_center": 34.36440806040781,
+        "w_three": 59.62614750689147,
+        "w_two": 16.995410506463028,
+        "w_opp_two": 78.48122303565881,
+        "w_gift_penalty": -1361.0568296200302
+      },
+      "best_train_mean_expanded": 18.816666666666666,
+      "val_reduction_percent": 4.11215,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 2925.8223891228754
+    },
+    "606": {
+      "training_seed": 606,
+      "elapsed_time_sec": 82.8447,
+      "weights_vector": [
+        12737.422329412942,
+        4554.906614619349,
+        25.97537382047721,
+        98.40759899536424,
+        12.068423824804276,
+        67.1053324231766,
+        -1915.4649948414128
+      ],
+      "weights_named": {
+        "w_win": 12737.422329412942,
+        "w_block": 4554.906614619349,
+        "w_center": 25.97537382047721,
+        "w_three": 98.40759899536424,
+        "w_two": 12.068423824804276,
+        "w_opp_two": 67.1053324231766,
+        "w_gift_penalty": -1915.4649948414128
+      },
+      "best_train_mean_expanded": 18.8,
+      "val_reduction_percent": 4.485981,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 4458.171835980544
+    },
+    "707": {
+      "training_seed": 707,
+      "elapsed_time_sec": 81.9616,
+      "weights_vector": [
+        8745.906359915452,
+        3405.243575876621,
+        25.253169746989673,
+        70.65642290012552,
+        20.506488790223045,
+        79.89280941347113,
+        -367.18267349799453
+      ],
+      "weights_named": {
+        "w_win": 8745.906359915452,
+        "w_block": 3405.243575876621,
+        "w_center": 25.253169746989673,
+        "w_three": 70.65642290012552,
+        "w_two": 20.506488790223045,
+        "w_opp_two": 79.89280941347113,
+        "w_gift_penalty": -367.18267349799453
+      },
+      "best_train_mean_expanded": 18.816666666666666,
+      "val_reduction_percent": 4.11215,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 8449.687805478034
+    },
+    "808": {
+      "training_seed": 808,
+      "elapsed_time_sec": 82.1482,
+      "weights_vector": [
+        17075.53427654279,
+        5945.925549803454,
+        47.127852964653286,
+        98.02826797928807,
+        20.430569536428955,
+        127.21029997144727,
+        -174.93515185605114
+      ],
+      "weights_named": {
+        "w_win": 17075.53427654279,
+        "w_block": 5945.925549803454,
+        "w_center": 47.127852964653286,
+        "w_three": 98.02826797928807,
+        "w_two": 20.430569536428955,
+        "w_opp_two": 127.21029997144727,
+        "w_gift_penalty": -174.93515185605114
+      },
+      "best_train_mean_expanded": 18.733333333333334,
+      "val_reduction_percent": 3.364486,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 2231.524722131281
+    },
+    "909": {
+      "training_seed": 909,
+      "elapsed_time_sec": 79.63,
+      "weights_vector": [
+        9563.50560941951,
+        8086.739388361208,
+        47.81180361185319,
+        98.98904355907912,
+        22.431055593902713,
+        125.16293304459607,
+        -1487.1270722731024
+      ],
+      "weights_named": {
+        "w_win": 9563.50560941951,
+        "w_block": 8086.739388361208,
+        "w_center": 47.81180361185319,
+        "w_three": 98.98904355907912,
+        "w_two": 22.431055593902713,
+        "w_opp_two": 125.16293304459607,
+        "w_gift_penalty": -1487.1270722731024
+      },
+      "best_train_mean_expanded": 18.75,
+      "val_reduction_percent": 2.242991,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 7632.088555973976
+    },
+    "1010": {
+      "training_seed": 1010,
+      "elapsed_time_sec": 79.0445,
+      "weights_vector": [
+        7337.353752009742,
+        4212.396831801202,
+        66.67290636746534,
+        224.56498008698875,
+        25.74694428987504,
+        165.01627909520465,
+        -752.9757916949687
+      ],
+      "weights_named": {
+        "w_win": 7337.353752009742,
+        "w_block": 4212.396831801202,
+        "w_center": 66.67290636746534,
+        "w_three": 224.56498008698875,
+        "w_two": 25.74694428987504,
+        "w_opp_two": 165.01627909520465,
+        "w_gift_penalty": -752.9757916949687
+      },
+      "best_train_mean_expanded": 18.8,
+      "val_reduction_percent": 4.485981,
+      "exact_match_frozen_d2_seed101": false,
+      "max_abs_diff_vs_frozen": 9858.240413383744
+    }
+  }
+}

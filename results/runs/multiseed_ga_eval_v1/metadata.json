@@ -1,0 +1,91 @@
+{
+  "run_id": "multiseed_ga_eval_v1",
+  "mode": "multiseed_ga",
+  "status": "COMPLETED",
+  "started_utc": "2026-12-22T15:27:11.604659+00:00",
+  "finished_utc": "2026-12-22T15:27:58.844001+00:00",
+  "command": [
+    "python",
+    "-m",
+    "src.experiments.runner",
+    "--mode",
+    "multiseed_ga",
+    "--weights-json",
+    "results/training/ga_d2_10seeds_v1/trained_weights.json",
+    "--run-id",
+    "multiseed_ga_eval_v1"
+  ],
+  "environment": {
+    "git_sha": "c874e3764823acb2bbb855897ffa6c8488a8ed61",
+    "git_branch": "mohamad/experimental-evaluation",
+    "git_tracked_dirty": false,
+    "git_tracked_dirty_count": 0,
+    "git_untracked_entries_count": 5,
+    "git_tracked_diff_sha256": null,
+    "experiments_code_sha256": "b3c856daee4ea1c7d72edfddb92bb7f4d2e78e3b0df1c8ec4154c111968eb87f",
+    "python_version": "3.11.9",
+    "python_implementation": "CPython",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "cpu_count": 8,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    }
+  },
+  "dataset": {
+    "path": "results/datasets/test_positions_60.json",
+    "name": "stage9_test_60",
+    "dataset_seed": 20260,
+    "positions_used": 60,
+    "content_sha256": "f7b8aaebc84e1db8d8a9a31c07582413eae4441221ad3d1dd741b3f6a4fa087d",
+    "file_sha256": "f9757349ce6288f3e2d5112fb47c0f12f8378147a4d03b4d461933ebdc120c7f"
+  },
+  "trained_models_source": {
+    "path": "results/training/ga_d2_10seeds_v1/trained_weights.json",
+    "file_sha256": "77cf9319440093b909b554078b555e1a843b6544385ddadd02c641584967fcf0",
+    "training_seeds": [
+      101,
+      202,
+      303,
+      404,
+      505,
+      606,
+      707,
+      808,
+      909,
+      1010
+    ],
+    "num_models": 10
+  },
+  "protocol": {
+    "depths": [
+      3,
+      4
+    ],
+    "warmup_passes_per_depth": 1,
+    "timing_repeats": 5,
+    "interleaved_rotation": true,
+    "gc_collect_before_repeat": true,
+    "note": "Evaluates independently trained GA models separately from primary ga_frozen benchmark."
+  },
+  "verification": {
+    "expected_raw_rows": 6000,
+    "actual_raw_rows": 6000,
+    "unique_keys_verified": true,
+    "all_scores_match_minimax": true,
+    "all_moves_legal_and_optimal": true,
+    "move_agreement_with_minimax_count": 1008,
+    "total_comparisons": 1200
+  },
+  "outputs": {
+    "raw_runs_csv": "results/runs/multiseed_ga_eval_v1/raw_runs.csv",
+    "correctness_checks_csv": "results/runs/multiseed_ga_eval_v1/correctness_checks.csv",
+    "raw_runs_bytes": 620595,
+    "correctness_checks_bytes": 130721
+  },
+  "elapsed_wall_sec": 47.2555
+}

@@ -1,0 +1,11 @@
+{
+  "analysis_dir": "results/analysis/stage9_analysis_v1",
+  "dpi": 200,
+  "plots": {
+    "fig1_nodes_and_time_by_depth": "results/analysis/stage9_analysis_v1/plots/fig1_nodes_and_time_by_depth.png",
+    "fig2_ga_vs_handcrafted_by_phase": "results/analysis/stage9_analysis_v1/plots/fig2_ga_vs_handcrafted_by_phase.png",
+    "fig3_achievable_depth_10ms": "results/analysis/stage9_analysis_v1/plots/fig3_achievable_depth_10ms.png",
+    "fig4_tournament_results_d4": "results/analysis/stage9_analysis_v1/plots/fig4_tournament_results_d4.png",
+    "fig5_ga_training_convergence": "results/analysis/stage9_analysis_v1/plots/fig5_ga_training_convergence.png"
+  }
+}

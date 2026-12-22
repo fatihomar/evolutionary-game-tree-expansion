@@ -1,0 +1,7 @@
+algorithm,position_seed_units,mean_achieved_depth,median_achieved_depth,min_achieved_depth,max_achieved_depth,pct_reaching_depth_3_plus,pct_reaching_depth_4_plus,mean_total_cumulative_ms,mean_overshoot_ms,max_overshoot_ms
+minimax,60,2.25,2.0,2.0,4.0,21.67,3.33,24.2513,14.2513,33.8336
+alphabeta_default,60,3.1,3.0,2.0,7.0,70.0,25.0,22.1074,12.1074,45.872
+random_ordering,600,3.03,3.0,2.0,8.0,69.83,21.67,20.9456,10.9476,51.7746
+center_first,60,3.5333,3.0,2.0,8.0,98.33,28.33,17.2863,7.584,25.3564
+handcrafted,60,4.0167,3.0,3.0,8.0,100.0,46.67,15.4561,5.9329,17.768
+ga_frozen,60,3.9667,3.0,2.0,8.0,98.33,45.0,14.9047,5.4067,18.4619

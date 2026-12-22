@@ -1,0 +1,65 @@
+{
+  "test_dataset": {
+    "path": "results/datasets/test_positions_60.json",
+    "name": "stage9_test_60",
+    "dataset_seed": 20260,
+    "total_positions": 60,
+    "phase_counts": {
+      "early": 20,
+      "midgame": 20,
+      "late": 20
+    },
+    "player_counts": {
+      "1": 30,
+      "2": 30
+    },
+    "tactical_counts": {
+      "immediate_win": 10,
+      "immediate_block": 13,
+      "gift_trap": 13
+    },
+    "content_sha256": "f7b8aaebc84e1db8d8a9a31c07582413eae4441221ad3d1dd741b3f6a4fa087d",
+    "file_sha256": "f9757349ce6288f3e2d5112fb47c0f12f8378147a4d03b4d461933ebdc120c7f"
+  },
+  "dev_dataset": {
+    "path": "results/datasets/dev_positions_6.json",
+    "name": "stage9_dev_6",
+    "dataset_seed": 30300,
+    "total_positions": 6,
+    "phase_counts": {
+      "early": 2,
+      "midgame": 2,
+      "late": 2
+    },
+    "player_counts": {
+      "1": 3,
+      "2": 3
+    },
+    "tactical_counts": {
+      "immediate_win": 2,
+      "immediate_block": 4,
+      "gift_trap": 2
+    },
+    "content_sha256": "546abfbb6d84552826104335d9af1a3f9afe86ed61aa7b3cd00cd38097dddd4a",
+    "file_sha256": "4d3adcc55f5287e1b1ac2a9ccb1a706ecb342ee55d07a46d09d60b045a5770cc"
+  },
+  "exclusion_audit": {
+    "total_excluded_canonical_keys": 288,
+    "source_counts": {
+      "artifacts/member3_ga/ga_dataset_candidate.json": 75,
+      "artifacts/member3_ga/dataset_8d_60_30_45.json": 135,
+      "artifacts/member3_ga/demo_logs/demo_default_weights_log.json": 18,
+      "artifacts/member3_ga/benchmark_positions_60.json (reconstructed in-memory, seed=5000)": 60
+    },
+    "missing_files": [
+      "artifacts/member3_ga/benchmark_positions_60.json"
+    ],
+    "reconstructed_prior_benchmark": true,
+    "reconstructed_prior_benchmark_seed": 5000,
+    "verification_limits": [
+      "Canonical deduplication checks exact boards and horizontal mirrors with active player, covering all committed prior datasets/demo logs in artifacts/member3_ga.",
+      "Any uncommitted or external positions not stored in the repository cannot be audited for overlap.",
+      "artifacts/member3_ga/benchmark_positions_60.json was absent on disk; its 60 canonical keys were reconstructed in memory using the documented Stage 8 recipe (seed=5000) without writing into artifacts/member3_ga."
+    ]
+  }
+}

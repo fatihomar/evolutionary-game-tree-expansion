@@ -20,5 +20,14 @@ dist/
 # Environment & local temporary files
 .env
 *.log
+*.tmp
+*.bak
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Temporary smoke test runs and ad-hoc verification outputs (final results/ stay tracked)
+results/smoke/
+results/tmp/
+results/*_tmp/
+results/*_check/

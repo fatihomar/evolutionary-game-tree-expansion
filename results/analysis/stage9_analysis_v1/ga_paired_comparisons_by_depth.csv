@@ -1,0 +1,11 @@
+depth,candidate,baseline,n_paired_positions,ga_expanded_sum,ref_expanded_sum,node_reduction_pct,node_reduction_ci95_low,node_reduction_ci95_high,node_reduction_status,ga_time_sum_ms,ref_time_sum_ms,speedup,speedup_ci95_low,speedup_ci95_high,speedup_status,mean_expanded_diff_ref_minus_ga,mean_expanded_diff_ci95_low,mean_expanded_diff_ci95_high,improved_positions,tied_positions,regressed_positions
+3,ga_frozen,handcrafted,60,1087.0,1091.0,0.3666,-2.6445,3.1944,defined,192.9986,229.1687,1.1874,1.1005,1.2792,defined,0.0667,-0.4671,0.6,10,45,5
+3,ga_frozen,center_first,60,1087.0,1426.0,23.7728,18.4421,28.9566,defined,192.9986,246.2604,1.276,1.1484,1.4273,defined,5.65,4.25,7.0833,44,10,6
+3,ga_frozen,random_ordering,60,1087.0,1692.6,35.7793,32.1236,38.9793,defined,192.9986,326.8678,1.6936,1.5718,1.8322,defined,10.0933,8.9216,11.1934,58,0,2
+3,ga_frozen,alphabeta_default,60,1087.0,1794.0,39.4091,34.8519,43.5231,defined,192.9986,327.0976,1.6948,1.5388,1.8698,defined,11.7833,9.95,13.55,57,2,1
+3,ga_frozen,minimax,60,1087.0,2696.0,59.681,57.0834,62.1053,defined,192.9986,868.4655,4.4999,4.0518,5.0456,defined,26.8167,25.2667,28.2833,60,0,0
+4,ga_frozen,handcrafted,60,3620.0,3640.0,0.5495,-2.3971,3.6151,defined,402.8242,456.7316,1.1338,1.0578,1.2166,defined,0.3333,-1.45,2.2667,15,32,13
+4,ga_frozen,center_first,60,3620.0,5346.0,32.2858,25.5779,38.9534,defined,402.8242,647.7352,1.608,1.4053,1.8491,defined,28.7667,21.4483,36.3846,49,1,10
+4,ga_frozen,random_ordering,60,3620.0,7093.5,48.9674,44.9851,52.9238,defined,402.8242,1059.4226,2.63,2.3752,2.9107,defined,57.8917,51.1943,64.5438,60,0,0
+4,ga_frozen,alphabeta_default,60,3620.0,8050.0,55.0311,50.8077,59.1837,defined,402.8242,1270.741,3.1546,2.7329,3.6659,defined,73.8333,63.7163,83.9667,59,0,1
+4,ga_frozen,minimax,60,3620.0,16936.0,78.6254,76.9084,80.5187,defined,402.8242,4963.4311,12.3216,11.2482,13.618,defined,221.9333,208.6329,235.0004,60,0,0

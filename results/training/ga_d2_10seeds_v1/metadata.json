@@ -1,0 +1,162 @@
+{
+  "run_id": "ga_d2_10seeds_v1",
+  "status": "COMPLETED",
+  "started_utc": "2026-12-22T15:01:56.266583+00:00",
+  "finished_utc": "2026-12-22T15:16:04.411277+00:00",
+  "command": [
+    "python",
+    "-m",
+    "src.experiments.training",
+    "--run-id",
+    "ga_d2_10seeds_v1"
+  ],
+  "environment": {
+    "git_sha": "c874e3764823acb2bbb855897ffa6c8488a8ed61",
+    "git_branch": "mohamad/experimental-evaluation",
+    "git_tracked_dirty": false,
+    "git_tracked_dirty_count": 0,
+    "git_tracked_diff_sha256": null,
+    "python_version": "3.11.9",
+    "python_implementation": "CPython",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "cpu_count": 8,
+    "packages": {
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2",
+      "pytest": "9.2.0"
+    }
+  },
+  "training_dataset": {
+    "path": "artifacts/member3_ga/dataset_8d_60_30_45.json",
+    "dataset_seed": 1000,
+    "train_positions_used": 60,
+    "val_positions_used": 30,
+    "test_positions_used": 0,
+    "file_sha256": "fd651dd1a75347bdfb600415788833ba5bf612677e8837e306a766874694cabc"
+  },
+  "frozen_reference_weights": {
+    "path": "artifacts/member3_ga/ga_final_weights.json",
+    "training_seed": 101,
+    "weights_vector": [
+      17195.594165393486,
+      4688.04324278663,
+      41.46942025028256,
+      156.91390350562668,
+      19.183168887888815,
+      104.45691857686528,
+      -2406.4598739873322
+    ],
+    "file_sha256": "00760b63cd99d744b9f0dc10fc328f4b77789e04dfb7272e46674e4388318941"
+  },
+  "ga_config": {
+    "population_size": 20,
+    "generations": 20,
+    "search_depth": 3,
+    "crossover_rate": 0.8,
+    "mutation_rate": 0.25,
+    "mutation_scale": 0.15,
+    "tournament_size": 3,
+    "elitism_count": 2,
+    "derived_ratio": 0.4,
+    "perturbation_scale": 0.15,
+    "per_gene_alpha": false,
+    "bounds": [
+      {
+        "name": "w_win",
+        "lower": 0.0,
+        "upper": 20000.0
+      },
+      {
+        "name": "w_block",
+        "lower": 0.0,
+        "upper": 15000.0
+      },
+      {
+        "name": "w_center",
+        "lower": 0.0,
+        "upper": 100.0
+      },
+      {
+        "name": "w_three",
+        "lower": 0.0,
+        "upper": 500.0
+      },
+      {
+        "name": "w_two",
+        "lower": 0.0,
+        "upper": 200.0
+      },
+      {
+        "name": "w_opp_two",
+        "lower": 0.0,
+        "upper": 200.0
+      },
+      {
+        "name": "w_gift_penalty",
+        "lower": -5000.0,
+        "upper": 0.0
+      }
+    ],
+    "reference_algorithm": "auto",
+    "verify_best_move_training": false,
+    "verify_best_move_final": true,
+    "seed": 101,
+    "use_visited_tiebreak": true,
+    "multi_depth_depths": null,
+    "multi_depth_weights": null
+  },
+  "seeds": [
+    101,
+    202,
+    303,
+    404,
+    505,
+    606,
+    707,
+    808,
+    909,
+    1010
+  ],
+  "seed_101_reproducibility": {
+    "seed": 101,
+    "exact_match_frozen_d2_seed101": true,
+    "max_abs_diff": 0.0,
+    "reproduced_vector": [
+      17195.594165393486,
+      4688.04324278663,
+      41.46942025028256,
+      156.91390350562668,
+      19.183168887888815,
+      104.45691857686528,
+      -2406.4598739873322
+    ],
+    "frozen_vector": [
+      17195.594165393486,
+      4688.04324278663,
+      41.46942025028256,
+      156.91390350562668,
+      19.183168887888815,
+      104.45691857686528,
+      -2406.4598739873322
+    ],
+    "elapsed_time_sec": 96.3443
+  },
+  "verification": {
+    "expected_generation_rows": 210,
+    "actual_generation_rows": 210,
+    "expected_seed_rows": 10,
+    "actual_seed_rows": 10
+  },
+  "outputs": {
+    "generation_history_csv": "results/training/ga_d2_10seeds_v1/generation_history.csv",
+    "seed_summaries_csv": "results/training/ga_d2_10seeds_v1/seed_summaries.csv",
+    "trained_weights_json": "results/training/ga_d2_10seeds_v1/trained_weights.json",
+    "generation_history_bytes": 32723,
+    "seed_summaries_bytes": 3380,
+    "trained_weights_bytes": 9838
+  },
+  "elapsed_wall_sec": 848.1694
+}

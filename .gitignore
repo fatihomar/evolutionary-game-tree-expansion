@@ -17,6 +17,10 @@ build/
 dist/
 *.egg-info/
 
+# Frontend dependencies & build outputs
+node_modules/
+frontend/dist/
+
 # Environment & local temporary files
 .env
 *.log

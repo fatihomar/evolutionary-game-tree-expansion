@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Palette (Light Academic Identity) */
+  --bg-page: #f7f8fc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f4fa;
+  --bg-hover: #eaeff9;
+
+  /* Ink & Borders (Projector-ready high contrast) */
+  --ink-primary: #101b35;
+  --ink-secondary: #475569;
+  --ink-muted: #55657e;
+  --border-subtle: #dfe5f0;
+  --border-strong: #c4d0e3;
+
+  /* Brand & Action Blue */
+  --action-blue: #214be6;
+  --action-blue-hover: #193ec8;
+  --action-blue-active: #1432a8;
+  --action-blue-soft: #edf2ff;
+  --focus-ring: rgba(33, 75, 230, 0.32);
+
+  /* Connect Four Board Cobalt */
+  --board-cobalt-top: #1a4ce8;
+  --board-cobalt-mid: #113fd4;
+  --board-cobalt-bottom: #0c31b5;
+  --board-lip: #082387;
+  --board-hole-bg: #f6f8fc;
+
+  /* Player Pieces */
+  --p1-specular: #ff9a9d;
+  --p1-light: #ff6e73;
+  --p1-base: #f34d52;
+  --p1-dark: #d12c32;
+  --p1-deep: #a91c22;
+
+  --p2-specular: #fff0b3;
+  --p2-light: #ffda66;
+  --p2-base: #ffc83d;
+  --p2-dark: #e09e0e;
+  --p2-deep: #b87c00;
+
+  /* Radii & Elevations */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-board: 18px;
+  --shadow-card: 0 1px 2px rgba(16, 27, 53, 0.04),
+    0 10px 28px -16px rgba(16, 27, 53, 0.11);
+  --shadow-board: 0 6px 0 var(--board-lip),
+    0 22px 38px -16px rgba(10, 38, 130, 0.34),
+    0 4px 12px -4px rgba(10, 38, 130, 0.16);
+  --shadow-btn-primary: 0 1px 2px rgba(16, 27, 53, 0.08),
+    0 6px 16px -6px rgba(33, 75, 230, 0.42);
+
+  /* Typography */
+  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Connect Four Board */
+.c4-board-frame {
+  background: linear-gradient(
+    180deg,
+    var(--board-cobalt-top) 0%,
+    var(--board-cobalt-mid) 54%,
+    var(--board-cobalt-bottom) 100%
+  );
+  border-radius: var(--radius-board);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 5px rgba(5, 19, 77, 0.34),
+    var(--shadow-board);
+}
+
+/* Dedicated clip layer so falling discs stay inside the cobalt frame
+   without clipping column numbers above or outer focus cues */
+.c4-drop-clip {
+  overflow: hidden;
+  border-radius: calc(var(--radius-board) - 6px);
+}
+
+/* Refined recessed hole depth (subtle, crisp, never muddy) */
+.c4-hole {
+  background-color: var(--board-hole-bg);
+  box-shadow:
+    inset 0 2.5px 5px rgba(7, 23, 82, 0.28),
+    inset 0 1px 2px rgba(7, 23, 82, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* Premium natural 3D discs with subtle upper specular sheen */
+.c4-disc-p1 {
+  background: radial-gradient(
+    circle at 32% 24%,
+    var(--p1-specular) 0%,
+    var(--p1-light) 18%,
+    var(--p1-base) 54%,
+    var(--p1-dark) 88%,
+    var(--p1-deep) 100%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.36),
+    inset 0 -3px 6px rgba(122, 14, 19, 0.34),
+    0 2px 5px rgba(9, 24, 76, 0.28);
+}
+
+.c4-disc-p2 {
+  background: radial-gradient(
+    circle at 32% 24%,
+    var(--p2-specular) 0%,
+    var(--p2-light) 22%,
+    var(--p2-base) 56%,
+    var(--p2-dark) 89%,
+    var(--p2-deep) 100%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.6),
+    inset 0 -3px 6px rgba(138, 88, 0, 0.3),
+    0 2px 5px rgba(9, 24, 76, 0.28);
+}
+
+/* Soft top-left specular crescent highlight */
+.c4-disc-sheen {
+  position: absolute;
+  top: 9%;
+  left: 14%;
+  width: 44%;
+  height: 22%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+/* Elegant outer highlight ring for the most recently placed disc */
+.c4-disc-last-move {
+  box-shadow:
+    0 0 0 2.5px rgba(255, 255, 255, 0.96),
+    0 0 0 4.5px rgba(255, 255, 255, 0.28),
+    0 3px 8px rgba(8, 25, 86, 0.32);
+  z-index: 1;
+}
+
+.c4-disc-ghost-p1 {
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 119, 123, 0.54) 0%,
+    rgba(243, 77, 82, 0.42) 65%,
+    rgba(217, 52, 58, 0.38) 100%
+  );
+  box-shadow: inset 0 0 0 2px rgba(243, 77, 82, 0.66);
+}
+
+.c4-disc-ghost-p2 {
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 226, 133, 0.66) 0%,
+    rgba(255, 200, 61, 0.5) 65%,
+    rgba(226, 164, 20, 0.44) 100%
+  );
+  box-shadow: inset 0 0 0 2px rgba(196, 132, 4, 0.68);
+}
+
+/* Physical drop animation with single subtle bottom bounce */
+@keyframes discDrop {
+  0% {
+    transform: translateY(calc(var(--drop-distance, -180%)));
+    animation-timing-function: cubic-bezier(0.36, 0, 0.82, 0.32);
+  }
+  74% {
+    transform: translateY(0%);
+    animation-timing-function: cubic-bezier(0.22, 0.72, 0.36, 1);
+  }
+  87% {
+    transform: translateY(-7%);
+    animation-timing-function: cubic-bezier(0.55, 0.08, 0.78, 0.44);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.c4-disc-animate {
+  animation-name: discDrop;
+  animation-duration: var(--drop-duration, 280ms);
+  animation-fill-mode: both;
+  will-change: transform;
+}
+
+@keyframes winRingPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 6px rgba(255, 255, 255, 0.54);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3.5px #ffffff,
+      0 0 0 8px rgba(255, 255, 255, 0.24);
+  }
+}
+
+.c4-disc-winning {
+  animation: winRingPulse 1.8s ease-in-out infinite;
+  z-index: 2;
+}
+
+/* Accessible focus outlines */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--action-blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+
+.c4-col-trigger:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.88);
+}
+
+/* Responsive board sizing via clamp + viewport height awareness:
+   - 1366x768 -> ~592px (full board + buttons above fold without scrolling)
+   - 1440x900 -> ~632px
+   - 1920x1080 -> ~700px
+   - Mobile 390x844 -> full available width (358px) */
+.c4-board-shell {
+  width: min(100%, clamp(592px, 44vw, 704px), calc((100dvh - 224px) * 7 / 6));
+  min-width: 280px;
+}
+
+@media (max-width: 1023px) {
+  .c4-board-shell {
+    width: min(100%, 560px);
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .c4-disc-animate {
+    animation: none;
+  }
+  .c4-disc-winning {
+    animation: none;
+    box-shadow:
+      0 0 0 3px #ffffff,
+      0 0 0 6px rgba(255, 255, 255, 0.55);
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

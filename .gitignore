@@ -17,6 +17,10 @@ build/
 dist/
 *.egg-info/
 
+# Ön yüz bağımlılıkları ve derleme çıktıları
+node_modules/
+frontend/dist/
+
 # Ortam ve yerel geçici dosyalar
 .env
 *.log

@@ -138,7 +138,7 @@ The system is organized into four modular components with strict unidirectional 
 - **Game Engine (`src/game/`):** Encapsulates Connect Four state representation, gravity, rules, move application/undo, cloning, and win/draw detection. Has zero dependencies on upper layers.
 - **Search Engine (`src/search/`):** Implements heuristic evaluation, Minimax, Fail-Soft Alpha-Beta Pruning, Move Ordering, and search instrumentation (`SearchStats`, `SearchResult`). Interacts exclusively with the public `ConnectFourGame` API.
 - **Evolutionary AI (`src/ga/`):** Evolves 7-weight chromosomes and passes them to the search engine's Move Ordering interface to evaluate fitness.
-- **Evaluation and Integration (`src/experiments/`):** Executes controlled comparative benchmarks across search configurations, collects metrics, and generates statistical summaries and visualizations. *(Interactive UI / Stage 10 remains planned.)*
+- **Evaluation, Integration & Interactive UI (`src/experiments/`, `src/ui/`, `frontend/`):** Executes controlled comparative benchmarks across search configurations, collects metrics, generates statistical summaries/visualizations, and provides the local offline-ready Turkish Web UI (`Oyun`, `Karşılaştırma`, `Sonuçlar`) powered by FastAPI + React.
 
 ```mermaid
 flowchart LR
@@ -209,29 +209,34 @@ evolutionary-game-tree-expansion/
 │   ├── game_engine.md
 │   ├── genetic_algorithm.md
 │   └── experimental_evaluation.md  # Stage 9 full experimental evaluation report
+├── frontend/                       # [Member 4] Stage 10 React + Vite + TypeScript + Tailwind local Web UI
 ├── results/                        # Frozen Stage 9 datasets, raw CSVs, analysis tables & figures
 │   ├── datasets/                   # test_positions_60.json, dev_positions_6.json, manifest
 │   ├── training/                   # 10-seed D2 GA convergence history & trained weights
 │   ├── runs/                       # Fixed-depth, 10-seed GA, 10 ms depth budget & 400-game tournament
 │   └── analysis/                   # Offline Bootstrap CSV tables, JSON report & 5 Turkish PNG plots
 ├── scripts/
-│   └── member3_ga/                 # Interactive CLI demo and Stage 8 benchmark script
+│   ├── member3_ga/                 # Interactive CLI demo and Stage 8 benchmark script
+│   └── start_ui.ps1                # One-command local Windows launcher for the built Stage 10 Web UI
 ├── src/
 │   ├── __init__.py
 │   ├── game/                       # [Member 1] Connect Four board, rules, make/undo, clone
 │   ├── search/                     # [Member 2] Minimax, Alpha-Beta, evaluator, move ordering, stats
 │   ├── ga/                         # [Member 3] Real-coded GA chromosome, operators, fitness, positions
-│   └── experiments/                # [Member 4] Independent datasets, runner, training, depth budget, tournament, analysis, plots
+│   ├── experiments/                # [Member 4] Independent datasets, runner, training, depth budget, tournament, analysis, plots
+│   └── ui/                         # [Member 4] Stateless FastAPI layer (/api/state, /api/ai-move, /api/compare, /api/results)
 ├── tests/
 │   ├── game/                       # Game engine unit & edge-case tests (59)
 │   ├── search/                     # Search & equivalence tests (116)
 │   ├── ga/                         # Genetic algorithm tests (67)
 │   ├── experiments/                # Experimental evaluation, correctness & analysis tests (31)
-│   └── integration/                # End-to-end Stage 9 pipeline integration test (1)
+│   ├── integration/                # End-to-end Stage 9 pipeline integration test (1)
+│   └── ui/                         # Stage 10 FastAPI validation, comparison, results & SPA tests (36)
 ├── .gitignore
 ├── pytest.ini
 ├── README.md
-└── requirements.txt
+├── requirements.txt
+└── requirements-ui.txt             # Optional Stage 10 Web UI Python dependencies (FastAPI, Uvicorn, httpx)
 ```
 
 ---
@@ -268,10 +273,47 @@ pip install -r requirements.txt
 
 ### Running Tests
 
-Run the full automated suite (`274` unit, equivalence, and integration tests):
+Run the full automated Python suite (`310` tests: `274` core engine/search/GA/experiments + `36` Stage 10 UI API tests):
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
+```
+
+Frontend typecheck & production build:
+
+```powershell
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+```
+
+### Running the Interactive Web UI (Stage 10 · Offline-Ready)
+
+The local Web UI (`Oyun`, `Karşılaştırma`, `Sonuçlar`) runs completely offline after first-time installation, bundling Turkish fonts locally with zero external CDN dependencies.
+
+**1. First-Time Setup (Windows PowerShell):**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
+npm --prefix frontend install
+npm --prefix frontend run build
+```
+
+**2. Presentation / Offline Single-Command Launch (serves built UI + FastAPI on `http://127.0.0.1:8000`):**
+
+```powershell
+.\scripts\start_ui.ps1
+```
+
+*(Or directly without running the script: `.\.venv\Scripts\python.exe -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000`.)*
+
+**3. Separate Development Mode (Hot Reload on `http://127.0.0.1:5173` with `/api` proxy to `:8000`):**
+
+```powershell
+# Terminal 1 — FastAPI backend
+.\.venv\Scripts\python.exe -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2 — Vite React frontend
+npm --prefix frontend run dev
 ```
 
 ### Running Experiments

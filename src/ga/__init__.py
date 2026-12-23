@@ -1,4 +1,4 @@
-"""Evolutionary AI (Genetic Algorithm) package for EvoSearch AI."""
+"""EvoSearch AI için Evrimsel Yapay Zeka (Genetik Algoritma) paketi."""
 
 from .chromosome import (
     DEFAULT_GENE_BOUNDS,

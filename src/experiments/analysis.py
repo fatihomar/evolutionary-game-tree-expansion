@@ -1,17 +1,18 @@
-"""Statistical analysis for EvoSearch AI experimental evaluation (Stage 9, Step 11).
+"""EvoSearch AI deneysel değerlendirmesi için istatistiksel analiz (Aşama 9, Adım 11).
 
-Reads raw CSV/JSON artifacts exclusively from disk (NEVER re-runs search) and
-computes validated summary tables, paired comparisons, and reproducible 95%
-confidence intervals via stratified paired bootstrap (positions) and paired-opening
-bootstrap (tournament).
+Ham CSV/JSON çıktılarını yalnızca diskten okur (aramayı ASLA yeniden çalıştırmaz)
+ve katmanlı eşleştirilmiş Bootstrap (konumlar) ile çift-açılış Bootstrap (turnuva)
+yöntemleri kullanarak doğrulanmış özet tabloları, eşleştirilmiş karşılaştırmaları
+ve tekrarlanabilir %95 güven aralıklarını (CI) hesaplar.
 
-Key methodological safeguards:
-- Timing repeats are collapsed by median per (position, config) BEFORE computing
-  means, sample standard deviations (ddof=1), and confidence intervals; repeats
-  are NEVER treated as independent samples.
-- All GA vs baseline comparisons use the exact same paired positions at each
-  depth separately, handling zero denominators explicitly as undefined (NaN).
-- Missing and failed equivalence comparisons are counted and reported separately.
+Temel metodolojik güvenceler:
+- Ortalamalar, örneklem standart sapmaları (ddof=1) ve güven aralıkları
+  hesaplanmadan ÖNCE zamanlama tekrarları (position, config) bazında medyanla
+  indirgenir; tekrarlar ASLA bağımsız örneklem gibi ele alınmaz.
+- Tüm GA vs temel yöntem karşılaştırmaları her derinlikte ayrı ayrı bire bir
+  aynı eşleştirilmiş konumları kullanır ve sıfır paydaları açıkça tanımsız (NaN)
+  olarak işler.
+- Eksik ve başarısız denklik karşılaştırmaları ayrı ayrı sayılır ve raporlanır.
 """
 
 from __future__ import annotations
@@ -57,14 +58,14 @@ def _relative_or_posix(path: Path, repo_root: Path) -> str:
 
 
 def safe_node_reduction_pct(ga_expanded_sum: float, ref_expanded_sum: float) -> tuple[float, str]:
-    """Compute 100 * (1 - sum(GA) / sum(Ref)) with explicit undefined handling when Ref == 0."""
+    """Ref == 0 durumunda açık tanımsızlık kontrolüyle 100 * (1 - sum(GA) / sum(Ref)) değerini hesaplar."""
     if ref_expanded_sum == 0.0:
         return float("nan"), "undefined (ref_expanded_sum == 0)"
     return 100.0 * (1.0 - (ga_expanded_sum / ref_expanded_sum)), "defined"
 
 
 def safe_speedup(ref_time_sum: float, ga_time_sum: float) -> tuple[float, str]:
-    """Compute sum(time_Ref) / sum(time_GA) (<1 means GA is slower); explicit undefined when GA == 0."""
+    """sum(time_Ref) / sum(time_GA) hızlanma oranını hesaplar (<1 GA'nın daha yavaş olduğunu gösterir; GA == 0 ise açıkça tanımsız döner)."""
     if ga_time_sum == 0.0:
         return float("nan"), "undefined (ga_time_sum == 0)"
     return ref_time_sum / ga_time_sum, "defined"
@@ -74,7 +75,7 @@ def safe_value_agreement_pct(
     matches: int,
     expected_comparisons: int,
 ) -> tuple[float, str]:
-    """Compute 100 * matches / expected_comparisons with explicit zero-denominator guard."""
+    """Sıfır payda korumasıyla 100 * matches / expected_comparisons değerini hesaplar."""
     if expected_comparisons <= 0:
         return float("nan"), "undefined (expected_comparisons == 0)"
     return 100.0 * (matches / expected_comparisons), "defined"
@@ -93,7 +94,7 @@ def _bootstrap_ci_mean(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> tuple[float, float]:
-    """Compute 95% percentile bootstrap CI for the sample mean (optionally stratified)."""
+    """Örneklem ortalaması için %95 yüzdelik dilim Bootstrap CI aralığını (isteğe bağlı katmanlı olarak) hesaplar."""
     arr = np.asarray(values, dtype=float)
     n = len(arr)
     if n == 0:
@@ -106,6 +107,7 @@ def _bootstrap_ci_mean(
         idx = rng.integers(0, n, size=(n_bootstrap, n))
         boot_means = arr[idx].mean(axis=1)
     else:
+        # Katman oranlarını korumak için her katmandan kendi boyutu kadar yerine koyarak örnekle
         strata_arr = np.asarray(strata)
         unique_strata = sorted(set(strata_arr.tolist()))
         parts = []
@@ -133,14 +135,14 @@ def stratified_paired_bootstrap_metrics(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> dict[str, tuple[float, float]]:
-    """Stratified paired bootstrap 95% CIs preserving game-phase proportions.
+    """Oyun fazı oranlarını koruyan katmanlı eşleştirilmiş Bootstrap %95 CI değerlerini hesaplar.
 
-    Resamples paired positions ``(ga_i, ref_i)`` with replacement within each
-    phase stratum, returning percentile 95% CIs for:
+    Eşleştirilmiş ``(ga_i, ref_i)`` konumlarını her faz katmanı içinde yerine koyarak
+    yeniden örnekler ve aşağıdaki metrikler için %95 yüzdelik dilim CI aralıklarını döner:
     - ``node_reduction_pct``
     - ``speedup``
-    - ``mean_expanded_diff`` (``ref - ga``; positive = GA expanded fewer nodes)
-    - ``mean_time_diff_ms`` (``ref - ga``; positive = GA is faster)
+    - ``mean_expanded_diff`` (``ref - ga``; pozitif = GA daha az düğüm genişletti)
+    - ``mean_time_diff_ms`` (``ref - ga``; pozitif = GA daha hızlı)
     """
     n = len(ga_expanded)
     if not (len(ref_expanded) == len(ga_time_ms) == len(ref_time_ms) == len(phases) == n):
@@ -163,6 +165,7 @@ def stratified_paired_bootstrap_metrics(
     ga_t_parts: list[np.ndarray] = []
     ref_t_parts: list[np.ndarray] = []
 
+    # Aynı konum indekslerini (ga, ref) çifti olarak her faz katmanı içinde yeniden örnekle
     for ph in unique_phases:
         mask = phase_arr == ph
         ge_s = np.asarray(ga_expanded[mask], dtype=float)
@@ -188,6 +191,7 @@ def stratified_paired_bootstrap_metrics(
     gt_sum = gt_mat.sum(axis=1)
     rt_sum = rt_mat.sum(axis=1)
 
+    # Sıfır payda oluşan örneklerde oranı NaN olarak işaretle; yüzdelik CI yalnızca geçerli örneklerden alınır
     with np.errstate(divide="ignore", invalid="ignore"):
         red_boot = np.where(re_sum > 0.0, 100.0 * (1.0 - (ge_sum / re_sum)), np.nan)
         spd_boot = np.where(gt_sum > 0.0, rt_sum / gt_sum, np.nan)
@@ -213,13 +217,13 @@ def stratified_paired_bootstrap_metrics(
 def validate_and_collapse_fixed_depth_raw(
     raw_df: pd.DataFrame,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Validate raw fixed-depth metrics and collapse timing repeats by median per (config, position).
+    """Ham sabit derinlik metriklerini doğrular ve zamanlama tekrarlarını (config, position) bazında medyanla indirger.
 
-    Returns ``(per_seed_position_df, per_algo_position_df)`` where:
-    - ``per_seed_position_df`` has 1 row per ``(depth, algorithm, ordering_seed, training_seed, position_id)``
-      with ``elapsed_ms`` collapsed via median across timing repeats.
-    - ``per_algo_position_df`` further averages across ``ordering_seed`` for ``random_ordering`` so every
-      algorithm has exactly 1 paired row per ``(depth, position_id)``.
+    ``(per_seed_position_df, per_algo_position_df)`` ikilisini döner:
+    - ``per_seed_position_df``: her ``(depth, algorithm, ordering_seed, training_seed, position_id)``
+      için ``elapsed_ms`` değerini zamanlama tekrarlarının medyanıyla indirgeyen tek satır içerir.
+    - ``per_algo_position_df``: her algoritmanın ``(depth, position_id)`` başına tam 1 eşleştirilmiş
+      satıra sahip olması için ``random_ordering`` için ``ordering_seed`` üzerinden ortalama alır.
     """
     required_cols = {
         "run_id",
@@ -255,7 +259,7 @@ def validate_and_collapse_fixed_depth_raw(
     if (df["expanded_nodes"] < 0).any():
         raise ValueError("Negative expanded_nodes detected.")
 
-    # Check deterministic fields remain identical across repeats of the same (config, position)
+    # Aynı (config, position) tekrarları arasında deterministik alanların değişmediğini doğrula
     group_cols = ["depth", "algorithm", "ordering_seed", "training_seed", "position_id", "phase"]
     det_check = df.groupby(group_cols, dropna=False)[
         ["best_score", "visited_nodes", "evaluated_nodes", "expanded_nodes", "cutoffs"]
@@ -277,6 +281,7 @@ def validate_and_collapse_fixed_depth_raw(
         .reset_index()
     )
 
+    # random_ordering tohumlarını konum bazında ortalayarak her algoritma için tek eşleştirilmiş satır oluştur
     per_algo_pos = (
         per_seed_pos.groupby(["depth", "algorithm", "position_id", "phase"], dropna=False)
         .agg(
@@ -290,7 +295,7 @@ def validate_and_collapse_fixed_depth_raw(
         .reset_index()
     )
 
-    # Verify pair completeness across all algorithms at each depth
+    # Her derinlikte tüm algoritmaların aynı konum kümesine eksiksiz sahip olduğunu doğrula
     for depth_val, dsub in per_algo_pos.groupby("depth"):
         pos_sets = {
             algo: set(asub["position_id"].tolist())
@@ -315,7 +320,7 @@ def summarize_fixed_depth_tables(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Build summary tables by (depth, algorithm) and (depth, phase, algorithm) with 95% CIs."""
+    """(depth, algorithm) ve (depth, phase, algorithm) kırılımında %95 CI içeren özet tablolar oluşturur."""
     ov_map: dict[tuple[int, str], float] = {}
     if overhead_df is not None and not overhead_df.empty:
         ov_agg = overhead_df.groupby(["depth", "algorithm"])["median_ordering_ms_per_pos"].mean()
@@ -341,6 +346,7 @@ def summarize_fixed_depth_tables(
             ms_vals = asub["elapsed_ms"].to_numpy(dtype=float)
             phases_arr = asub["phase"].to_numpy()
 
+            # Tekrarlanabilirlik için her (derinlik, algoritma) çiftine deterministik Bootstrap tohumu türet
             exp_lo, exp_hi = _bootstrap_ci_mean(
                 exp_vals, strata=phases_arr, n_bootstrap=n_bootstrap, seed=bootstrap_seed + int(depth_val) * 100 + algo_idx
             )
@@ -426,7 +432,7 @@ def compute_ga_paired_comparisons(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute paired GA vs baseline comparisons (overall per depth + GA vs handcrafted by phase)."""
+    """Eşleştirilmiş GA vs temel yöntem karşılaştırmalarını hesaplar (derinlik bazında genel + faz bazında GA vs handcrafted)."""
     overall_rows: list[dict[str, Any]] = []
     hc_phase_rows: list[dict[str, Any]] = []
 
@@ -445,6 +451,7 @@ def compute_ga_paired_comparisons(
                     f"Mismatched positions at depth={depth_val} between {ga_algorithm} and {base_algo}."
                 )
 
+            # Aynı ortak konum sırasına hizalayarak bire bir eşleştirilmiş karşılaştırma yap
             ga_aligned = ga_sub.loc[common_ids]
             ref_aligned = ref_sub.loc[common_ids]
 
@@ -551,7 +558,7 @@ def audit_correctness_table(
     *,
     expected_per_depth_algo: dict[tuple[int, str], int] | None = None,
 ) -> pd.DataFrame:
-    """Summarize value agreement (%) and move agreement (%) reporting missing/failed separately."""
+    """Eksik ve başarısız karşılaştırmaları ayrı raporlayarak değer uyumu (%) ve hamle uyumu (%) özetini çıkarır."""
     rows: list[dict[str, Any]] = []
     for (depth_val, algo), grp in corr_df.groupby(["depth", "algorithm"]):
         actual_rows = len(grp)
@@ -598,7 +605,8 @@ def analyze_depth_budget_raw(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> pd.DataFrame:
-    """Analyze cumulative 10ms achievable depth raw CSV with repeat-median collapse and 95% CIs."""
+    """Kümülatif 10 ms ulaşılabilir derinlik ham CSV verisini tekrar medyanı indirgemesi ve %95 CI ile analiz eder."""
+    # Önce (config, position) tekrarlarını medyanla indirge, ardından rastgele sıralama tohumlarını ortala
     per_seed_pos = (
         depth_df.groupby(
             ["algorithm", "ordering_seed", "training_seed", "position_id", "phase"], dropna=False
@@ -656,7 +664,7 @@ def analyze_tournament_paired_bootstrap(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> pd.DataFrame:
-    """Analyze tournament games with paired-opening bootstrap 95% CIs (resampling P1+P2 pairs together)."""
+    """Turnuva maçlarını çift-açılış Bootstrap %95 CI ile analiz eder (P1+P2 çiftlerini birlikte yeniden örnekler)."""
     opp_rank = {o: i for i, o in enumerate(BASELINE_COMPARISON_ORDER)}
     rows: list[dict[str, Any]] = []
 
@@ -667,7 +675,7 @@ def analyze_tournament_paired_bootstrap(
         draws = int((osub["ga_outcome"] == "draw").sum())
         losses = int((osub["ga_outcome"] == "loss").sum())
 
-        # Pair the 2 swapped-role games per opening_id together as one cluster
+        # Her opening_id için rol değişimli 2 maçı tek bir küme olarak eşleştir
         paired = (
             osub.groupby("opening_id")
             .agg(
@@ -729,7 +737,7 @@ def analyze_multiseed_ga_on_test_set(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Summarize multi-seed GA evaluation by training_seed on the fixed held-out test set."""
+    """Sabit ayrılmış test kümesinde çoklu tohumlu GA değerlendirmesini training_seed bazında özetler."""
     per_seed_pos, _ = validate_and_collapse_fixed_depth_raw(multiseed_raw_df)
     hc_only = handcrafted_per_algo_pos[handcrafted_per_algo_pos["algorithm"] == "handcrafted"]
 
@@ -767,6 +775,7 @@ def analyze_multiseed_ga_on_test_set(
 
     by_seed_df = pd.DataFrame(by_seed_rows).sort_values(["depth", "training_seed"]).reset_index(drop=True)
 
+    # Her derinlikte eğitim tohumları genelinde ortalama, standart sapma ve %95 CI özetlerini hesapla
     summary_rows: list[dict[str, Any]] = []
     for d_idx, depth_val in enumerate(sorted(by_seed_df["depth"].unique())):
         dsub = by_seed_df[by_seed_df["depth"] == depth_val]
@@ -813,7 +822,7 @@ def analyze_training_convergence(
     n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Summarize real per-generation GA convergence and offline training cost across seeds."""
+    """Tohumlar genelinde gerçek nesil bazlı GA yakınsamasını ve çevrimdışı eğitim maliyetini özetler."""
     gen_rows: list[dict[str, Any]] = []
     for gen_val, gsub in gen_df.groupby("generation"):
         bf = gsub["best_fitness"].to_numpy(dtype=float)
@@ -877,7 +886,7 @@ def run_full_analysis(
     bootstrap_seed: int = DEFAULT_BOOTSTRAP_SEED,
     cli_command: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Run the complete offline statistical analysis across all Stage 9 raw CSV outputs."""
+    """Tüm Aşama 9 ham CSV çıktıları üzerinde eksiksiz çevrimdışı istatistiksel analizi çalıştırır."""
     repo_root = _default_repo_root()
     fd_dir = Path(fixed_depth_dir)
 
@@ -890,7 +899,7 @@ def run_full_analysis(
         )
     out_dir.mkdir(parents=True, exist_ok=False)
 
-    # 1. Primary fixed-depth raw data
+    # 1. Birincil sabit derinlik ham verisi
     raw_path = fd_dir / "raw_runs.csv"
     corr_path = fd_dir / "correctness_checks.csv"
     ov_path = fd_dir / "ordering_overhead_estimate.csv"
@@ -906,7 +915,7 @@ def run_full_analysis(
         per_algo_pos, n_bootstrap=n_bootstrap, bootstrap_seed=bootstrap_seed
     )
 
-    # Expected comparison counts per (depth, algorithm) from actual collapsed per_seed_pos
+    # İndirgenmiş per_seed_pos tablosundan (depth, algorithm) başına beklenen karşılaştırma sayıları
     expected_map = {
         (int(d), str(a)): int(cnt)
         for (d, a), cnt in per_seed_pos.groupby(["depth", "algorithm"]).size().items()
@@ -955,7 +964,7 @@ def run_full_analysis(
         "correctness_audit": corr_audit_df.to_dict(orient="records"),
     }
 
-    # 2. Optional achievable depth analysis
+    # 2. İsteğe bağlı ulaşılabilir derinlik analizi
     if depth_budget_dir is not None:
         db_raw_path = Path(depth_budget_dir) / "achievable_depth_raw.csv"
         db_df = pd.read_csv(db_raw_path)
@@ -966,7 +975,7 @@ def run_full_analysis(
         input_fingerprints[_relative_or_posix(db_raw_path, repo_root)] = compute_file_sha256(db_raw_path)
         report["depth_budget_analysis"] = db_analysis_df.to_dict(orient="records")
 
-    # 3. Optional tournament analysis
+    # 3. İsteğe bağlı turnuva analizi
     if tournament_dir is not None:
         t_raw_path = Path(tournament_dir) / "tournament_games.csv"
         t_df = pd.read_csv(t_raw_path)
@@ -977,7 +986,7 @@ def run_full_analysis(
         input_fingerprints[_relative_or_posix(t_raw_path, repo_root)] = compute_file_sha256(t_raw_path)
         report["tournament_analysis"] = t_analysis_df.to_dict(orient="records")
 
-    # 4. Optional multi-seed GA evaluation on test set
+    # 4. İsteğe bağlı test kümesi çoklu tohumlu GA değerlendirmesi
     if multiseed_eval_dir is not None:
         ms_raw_path = Path(multiseed_eval_dir) / "raw_runs.csv"
         ms_df = pd.read_csv(ms_raw_path)
@@ -989,7 +998,7 @@ def run_full_analysis(
         input_fingerprints[_relative_or_posix(ms_raw_path, repo_root)] = compute_file_sha256(ms_raw_path)
         report["multiseed_ga_summary"] = ms_summary_df.to_dict(orient="records")
 
-    # 5. Optional training convergence analysis
+    # 5. İsteğe bağlı eğitim yakınsaması analizi
     if training_dir is not None:
         tr_dir = Path(training_dir)
         gen_path = tr_dir / "generation_history.csv"
@@ -1047,7 +1056,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point for offline statistical analysis of Stage 9 raw CSVs."""
+    """Aşama 9 ham CSV dosyalarının çevrimdışı istatistiksel analizi için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     cli_cmd = (
         ["python", "-m", "src.experiments.analysis", *list(argv)]

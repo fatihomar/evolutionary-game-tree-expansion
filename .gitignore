@@ -1,23 +1,23 @@
-# Virtual environments
+# Sanal ortamlar
 .venv/
 venv/
 
-# Python bytecode & cache
+# Python bayt kodu ve önbellek
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Testing & coverage
+# Test ve kapsama çıktıları
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Build & packaging
+# Derleme ve paketleme
 build/
 dist/
 *.egg-info/
 
-# Environment & local temporary files
+# Ortam ve yerel geçici dosyalar
 .env
 *.log
 *.tmp
@@ -26,7 +26,7 @@ dist/
 Thumbs.db
 desktop.ini
 
-# Temporary smoke test runs and ad-hoc verification outputs (final results/ stay tracked)
+# Geçici duman testi çalıştırmaları ve tek seferlik doğrulama çıktıları (nihai results/ takip edilir)
 results/smoke/
 results/tmp/
 results/*_tmp/

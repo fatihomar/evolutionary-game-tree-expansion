@@ -1,4 +1,4 @@
-"""Fitness evaluation, reference score caching, and exact-tuple fitness caching."""
+"""Uygunluk (fitness) değerlendirmesi, referans skor önbelleklemesi ve tam demet uygunluk önbelleklemesi."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ RefCacheKey = tuple[ExactBoardKey, int, str]
 
 
 def _exact_board_key(game: ConnectFourGame) -> ExactBoardKey:
-    """Return an un-mirrored board state key preserving exact orientation."""
+    """Tam yönelimi koruyan, aynalanmamış tahta durumu anahtarı döndürür."""
     grid = game.get_board_copy()
     return (game.get_current_player(), tuple(tuple(row) for row in grid))
 
@@ -47,7 +47,7 @@ def _validate_reference_algorithm(reference_algorithm: object) -> str:
 def _prepare_positions(
     positions: Sequence[PositionSpec | ConnectFourGame],
 ) -> tuple[list[tuple[ExactBoardKey, ConnectFourGame]], DatasetFingerprint]:
-    """Validate non-empty positions and build cloned games + deterministic dataset fingerprint."""
+    """Boş olmayan pozisyonları doğrular; klonlanmış oyunları ve deterministik veri seti parmak izini oluşturur."""
     if isinstance(positions, (str, bytes)) or not isinstance(positions, Sequence) or len(positions) == 0:
         raise ValueError("positions must be a non-empty sequence of PositionSpec or ConnectFourGame.")
 
@@ -84,7 +84,7 @@ def _alphabeta_fixed_root(
     root_player: int,
     orderer: MoveOrderer,
 ) -> int:
-    """Fail-Soft Alpha-Beta helper keeping root_player fixed across perspective checks."""
+    """Perspektif kontrollerinde root_player'ı sabit tutan Fail-Soft Alpha-Beta yardımcısı."""
     if game.is_terminal():
         return evaluate_terminal(game, root_player, remaining_depth)
     if remaining_depth == 0:
@@ -137,9 +137,9 @@ def _verify_chosen_move_score(
     root_player: int,
     orderer: MoveOrderer,
 ) -> tuple[int, int, int, float]:
-    """Evaluate chosen_move from root_player's fixed perspective after turn switches.
+    """Sıra değiştikten sonra seçilen hamleyi root_player'ın sabit perspektifinden değerlendirir.
 
-    Returns (score, verification_checks, recursive_search_calls, elapsed_sec).
+    (score, verification_checks, recursive_search_calls, elapsed_sec) demetini döndürür.
     """
     start = time.perf_counter()
     child = game.clone()
@@ -151,6 +151,7 @@ def _verify_chosen_move_score(
     elif depth == 1:
         score = evaluate_board(child, root_player)
     else:
+        # Kök hamlesi yapıldığı için alt düğümde sıra rakiptedir (minimizing) ve derinlik 1 eksilir
         bound = WIN_SCORE + depth + 1
         recursive_calls = 1
         score = _alphabeta_fixed_root(
@@ -168,7 +169,7 @@ def _verify_chosen_move_score(
 
 @dataclass(frozen=True)
 class FitnessEvaluation:
-    """Aggregated Alpha-Beta search performance and fitness for one chromosome."""
+    """Tek bir kromozom için birleştirilmiş Alpha-Beta arama performansı ve uygunluk (fitness) sonucu."""
 
     chromosome: Chromosome
     fitness: float
@@ -190,7 +191,7 @@ class FitnessEvaluation:
 
 @dataclass(frozen=True)
 class EvaluatorStats:
-    """Detailed cache and search call counters tracked by FitnessEvaluator."""
+    """FitnessEvaluator tarafından izlenen ayrıntılı önbellek ve arama çağrısı sayaçları."""
 
     fitness_cache_hits: int
     fitness_cache_misses: int
@@ -212,7 +213,7 @@ class EvaluatorStats:
 
 
 class FitnessEvaluator:
-    """Evaluates GA chromosomes via Alpha-Beta expanded nodes with isolated caching."""
+    """GA kromozomlarını yalıtılmış önbellekleme kullanarak Alpha-Beta genişletilen düğüm sayısı üzerinden değerlendirir."""
 
     def __init__(
         self,
@@ -245,13 +246,14 @@ class FitnessEvaluator:
 
     @staticmethod
     def resolve_reference_algorithm(depth: int, reference_algorithm: str = "auto") -> str:
-        """Resolve 'auto' into concrete reference solver ('minimax' or 'alphabeta_raw')."""
+        """'auto' seçeneğini somut referans çözücüye ('minimax' veya 'alphabeta_raw') çözümler."""
         valid_depth = _validate_positive_int(depth, "depth")
         valid_alg = _validate_reference_algorithm(reference_algorithm)
         if valid_alg == "minimax":
             return "minimax"
         if valid_alg == "alphabeta":
             return "alphabeta_raw"
+        # Derinlik 4'e kadar tam Minimax, daha derin aramalarda sıralamasız ham Alpha-Beta referans alınır
         return "minimax" if valid_depth <= 4 else "alphabeta_raw"
 
     def _get_reference_score(
@@ -289,7 +291,7 @@ class FitnessEvaluator:
         reference_algorithm: str | None = None,
         verify_best_move: bool | None = None,
     ) -> FitnessEvaluation:
-        """Evaluate one chromosome across positions at depth, returning negative mean expanded nodes."""
+        """Bir kromozomu verilen derinlikte pozisyonlar üzerinde değerlendirip negatif ortalama genişletilen düğüm sayısını döndürür."""
         eval_start = time.perf_counter()
 
         if not isinstance(chromosome, Chromosome):
@@ -312,6 +314,7 @@ class FitnessEvaluator:
 
         prepared_positions, dataset_fp = _prepare_positions(positions)
 
+        # Aynalama yapmadan tam gen vektörü ve veri seti parmak izi ile önbellek anahtarı oluşturulur
         exact_genes = chromosome.to_vector()
         cache_key: FitnessCacheKey = (
             exact_genes,
@@ -347,6 +350,7 @@ class FitnessEvaluator:
             self._fitness_search_time_sec += result.stats.elapsed_time
             search_time_sum += result.stats.elapsed_time
 
+            # Arama Eşdeğerliği (Search Equivalence) kontrolü: hamle sıralaması skoru değiştirmemelidir
             if result.best_score != ref_score:
                 raise RuntimeError(
                     f"Search Equivalence violation at position index {pos_idx} (depth={valid_depth}, "
@@ -377,6 +381,7 @@ class FitnessEvaluator:
                         f"child value={move_score}, expected {ref_score}."
                     )
 
+            # Genişletilen iç düğüm sayısı = ziyaret edilen toplam düğüm - yaprakta değerlendirilen düğüm
             expanded = result.stats.visited_nodes - result.stats.evaluated_nodes
             total_expanded += expanded
             total_visited += result.stats.visited_nodes
@@ -419,11 +424,11 @@ class FitnessEvaluator:
         reference_algorithm: str | None = None,
         verify_best_move: bool | None = None,
     ) -> FitnessEvaluation:
-        """Experimental Normalized Multi-Depth Fitness minimizing Expanded Nodes across depths.
+        """Derinlikler boyunca genişletilen düğüm sayısını minimize eden deneysel Normalize Çok Derinlikli Uygunluk.
 
-        Each depth's mean expanded nodes is normalized by DEFAULT_WEIGHTS mean expanded
-        nodes at that same depth so shallower and deeper trees contribute fairly, while
-        `secondary_fitness` uses normalized visited nodes strictly for tie-breaking.
+        Sığ ve derin ağaçların adil katkı sağlaması için her derinlikteki ortalama genişletilen düğüm sayısı,
+        aynı derinlikteki DEFAULT_WEIGHTS ortalama genişletilen düğüm sayısına bölünerek normalize edilir;
+        `secondary_fitness` ise yalnızca eşitlik bozma (tie-breaking) amacıyla normalize ziyaret edilen düğümleri kullanır.
         """
         if isinstance(depths, (str, bytes)) or not isinstance(depths, Sequence) or len(depths) == 0:
             raise ValueError("depths must be a non-empty sequence of positive integers.")
@@ -473,6 +478,7 @@ class FitnessEvaluator:
                 reference_algorithm=reference_algorithm,
                 verify_best_move=verify_best_move,
             )
+            # DEFAULT_WEIGHTS taban çizgisine göre oranlama yapılarak derinlikler arası ölçek farkı giderilir
             ratio_exp = (
                 ev.mean_expanded_nodes / base_ev.mean_expanded_nodes
                 if base_ev.mean_expanded_nodes > 0.0
@@ -525,7 +531,7 @@ class FitnessEvaluator:
         reference_algorithm: str | None = None,
         verify_best_move: bool | None = None,
     ) -> list[FitnessEvaluation]:
-        """Evaluate every chromosome in a population using Normalized Multi-Depth Fitness."""
+        """Bir popülasyondaki her kromozomu Normalize Çok Derinlikli Uygunluk ile değerlendirir."""
         if isinstance(population, (str, bytes)) or not isinstance(population, Sequence) or len(population) == 0:
             raise ValueError("population must be a non-empty sequence of Chromosome instances.")
         return [
@@ -549,7 +555,7 @@ class FitnessEvaluator:
         reference_algorithm: str | None = None,
         verify_best_move: bool | None = None,
     ) -> list[FitnessEvaluation]:
-        """Evaluate every chromosome in a population and return aligned FitnessEvaluation objects."""
+        """Bir popülasyondaki her kromozomu değerlendirir ve hizalı FitnessEvaluation nesneleri döndürür."""
         if isinstance(population, (str, bytes)) or not isinstance(population, Sequence) or len(population) == 0:
             raise ValueError("population must be a non-empty sequence of Chromosome instances.")
         return [
@@ -564,7 +570,7 @@ class FitnessEvaluator:
         ]
 
     def get_stats(self) -> EvaluatorStats:
-        """Return a snapshot of cache hits/misses, separate search counts, and timings."""
+        """Önbellek isabet/ıska sayılarının, ayrı arama sayaçlarının ve sürelerin anlık özetini döndürür."""
         total_calls = (
             self._fitness_search_calls + self._ref_search_calls + self._verification_search_calls
         )
@@ -595,7 +601,7 @@ class FitnessEvaluator:
         )
 
     def clear_cache(self) -> None:
-        """Clear both fitness and reference score caches while preserving cumulative stats."""
+        """Kümülatif istatistikleri koruyarak hem uygunluk hem de referans skor önbelleklerini temizler."""
         self._fitness_cache.clear()
         self._ref_cache.clear()
 
@@ -608,7 +614,7 @@ def evaluate_chromosome(
     reference_algorithm: str = "auto",
     verify_best_move: bool = False,
 ) -> FitnessEvaluation:
-    """Convenience helper to evaluate a single chromosome with a fresh FitnessEvaluator."""
+    """Yeni bir FitnessEvaluator ile tek bir kromozomu değerlendirmek için kolaylık yardımcısı."""
     evaluator = FitnessEvaluator(
         reference_algorithm=reference_algorithm,
         verify_best_move=verify_best_move,

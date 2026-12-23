@@ -1,1 +1,1 @@
-"""Unit tests for Stage 9 experimental evaluation modules."""
+"""Aşama 9 deneysel değerlendirme modülleri için birim testleri."""

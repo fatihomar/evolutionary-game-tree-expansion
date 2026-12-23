@@ -5,6 +5,7 @@ from __future__ import annotations
 from .constants import COLS, CONNECT_N, EMPTY, PLAYER_1, PLAYER_2, ROWS
 from .exceptions import ColumnFullError, InvalidColumnError, InvalidCoordinateError
 
+# Kazanma kontrolü için dört yön ekseni: yatay, dikey, pozitif çapraz ve negatif çapraz
 _WIN_AXES: tuple[tuple[int, int], ...] = (
     (0, 1),
     (1, 0),
@@ -76,6 +77,7 @@ class Board:
         if self._col_heights[valid_col] >= ROWS:
             raise ColumnFullError(f"Sütun {valid_col} dolu.")
 
+        # Yerçekimi kuralı: en alttaki boş satır (ROWS - 1) üzerinden yukarı doğru yerleşim
         row = ROWS - 1 - self._col_heights[valid_col]
         self._grid[row][valid_col] = player
         self._col_heights[valid_col] += 1

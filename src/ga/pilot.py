@@ -1,4 +1,4 @@
-"""Pilot experiment utilities for Stages 8.A, 8.B, 8.C, and 8.D."""
+"""Aşama 8.A, 8.B, 8.C ve 8.D için pilot deney yardımcı araçları."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ from .positions import (
 
 
 def has_full_tactical_and_phase_coverage(dataset: PositionDataset) -> bool:
-    """Return True if every non-empty split covers all 3 phases, both players, and all 3 tactical motifs."""
+    """Boş olmayan her veri bölümü tüm 3 oyun evresini, her iki oyuncuyu ve tüm 3 taktik motifi kapsıyorsa True döndürür."""
     stats = dataset.summarize()
     for split_stats in (stats.train, stats.validation, stats.test):
         if split_stats.total_positions == 0:
@@ -73,7 +73,7 @@ def find_tactically_diverse_dataset(
     generation_policy: str = "heuristic_random",
     excluded_canonical_keys: AbstractSet[CanonicalKey] | None = None,
 ) -> PositionDataset:
-    """Scan deterministic dataset seeds until all splits achieve full tactical, phase, and player diversity."""
+    """Tüm veri bölümleri tam taktik, evre ve oyuncu çeşitliliğine ulaşana kadar deterministik veri seti tohumlarını tarar."""
     valid_scans = _validate_positive_int(max_seed_scans, "max_seed_scans")
     if isinstance(start_seed, bool) or not isinstance(start_seed, int):
         raise ValueError(f"start_seed must be a strict int, got {start_seed!r}.")
@@ -106,7 +106,7 @@ def _evaluate_weights_metrics_with_median_time(
     weights: MoveOrderingWeights,
     timing_repeats: int = 3,
 ) -> dict[str, Any]:
-    """Measure search node metrics and median wall-clock execution time for weights on positions."""
+    """Verilen ağırlıklar için pozisyonlar üzerindeki arama düğüm metriklerini ve medyan gerçek çalışma süresini ölçer."""
     valid_depth = _validate_positive_int(depth, "depth")
     valid_repeats = _validate_positive_int(timing_repeats, "timing_repeats")
     _assert_no_test_positions(positions, "positions")
@@ -120,6 +120,7 @@ def _evaluate_weights_metrics_with_median_time(
     cutoffs_list: list[int] = []
     run_totals_sec: list[float] = []
 
+    # Arama düğüm sayıları deterministik olduğundan ilk geçişte kaydedilir; süre ölçümü tüm tekrarlarda alınır.
     for rep in range(valid_repeats):
         rep_start = time.perf_counter()
         for g in games:
@@ -156,7 +157,7 @@ def measure_single_eval_cost(
     weights: MoveOrderingWeights = DEFAULT_WEIGHTS,
     timing_repeats: int = 3,
 ) -> list[dict[str, Any]]:
-    """Measure per-depth search cost of evaluating one weight vector (Train/Validation only)."""
+    """Tek bir ağırlık vektörünü değerlendirmenin derinlik bazında arama maliyetini ölçer (yalnızca Train/Validation)."""
     _assert_no_test_positions(positions, "positions")
     return [
         _evaluate_weights_metrics_with_median_time(
@@ -178,7 +179,7 @@ def run_timing_pilot_at_depth(
     generations: int = 5,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Run a small pilot GA at a single depth and report same-depth relative improvement & cost."""
+    """Tek bir derinlikte küçük bir pilot GA çalıştırır ve aynı derinlikteki göreli iyileşme ile maliyeti raporlar."""
     _assert_no_test_positions(train_positions, "train_positions")
     _assert_no_test_positions(val_positions, "val_positions")
     valid_depth = _validate_positive_int(depth, "depth")
@@ -231,7 +232,7 @@ def study_dataset_sizes(
     tactical_bias: float = 0.5,
     timing_repeats: int = 3,
 ) -> tuple[list[dict[str, Any]], dict[tuple[int, int, int], PositionDataset]]:
-    """Study dataset sizes using Train and Validation metrics only (Test stays held-out)."""
+    """Yalnızca Train ve Validation metriklerini kullanarak veri seti boyutlarını inceler (Test bölümü ayrı tutulur)."""
     results: list[dict[str, Any]] = []
     datasets: dict[tuple[int, int, int], PositionDataset] = {}
 
@@ -275,7 +276,7 @@ def run_step_8a_pilot(
     tactical_bias: float = 0.5,
     timing_repeats: int = 3,
 ) -> dict[str, Any]:
-    """Execute Step 8.A: dataset diversity/size study and depth timing cost benchmark."""
+    """Adım 8.A'yı yürütür: veri seti çeşitlilik/boyut incelemesi ve derinlik bazlı süre maliyeti kıyaslaması."""
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
@@ -307,6 +308,7 @@ def run_step_8a_pilot(
         candidate_ds.validation, depths=(3, 4, 5), weights=DEFAULT_WEIGHTS, timing_repeats=timing_repeats
     )
 
+    # Derinlik 3 ve 4 için küçük ölçekli pilot GA koşularıyla aynı derinlikteki iyileşme ve süre maliyeti ölçülür.
     pilot_depth3 = run_timing_pilot_at_depth(
         candidate_ds.train,
         candidate_ds.validation,
@@ -373,7 +375,7 @@ def run_tuning_experiment(
     *,
     note: str = "",
 ) -> tuple[dict[str, Any], MultiSeedGAResult]:
-    """Run one multi-seed tuning configuration on Train + Validation only and summarize stats."""
+    """Yalnızca Train + Validation üzerinde çoklu tohumlu bir hiperparametre ayar yapılandırması çalıştırır ve istatistikleri özetler."""
     _assert_no_test_positions(train_positions, "train_positions")
     _assert_no_test_positions(val_positions, "val_positions")
 
@@ -467,7 +469,7 @@ def run_tuning_experiment(
 
 
 def select_best_tuning_entry(entries: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Select best tuning entry by Validation expanded-node reduction, then stability and runtime."""
+    """En iyi ayar kaydını önce Validation genişletilen düğüm azalmasına, ardından kararlılığa ve çalışma süresine göre seçer."""
     if not entries:
         raise ValueError("entries must be non-empty.")
     return min(
@@ -488,7 +490,7 @@ def evaluate_cross_depth_seeds(
     target_depth: int = 4,
     note: str = "",
 ) -> dict[str, Any]:
-    """Re-evaluate all 3 seeds' evolved weights from a MultiSeedGAResult on Validation at target_depth."""
+    """Bir MultiSeedGAResult içindeki tüm 3 tohumun evrimleşmiş ağırlıklarını target_depth derinliğinde Validation üzerinde yeniden değerlendirir."""
     _assert_no_test_positions(val_positions, "val_positions")
     valid_depth = _validate_positive_int(target_depth, "target_depth")
 
@@ -566,7 +568,7 @@ def run_step_8b_tuning(
     *,
     seeds: Sequence[int] = (101, 202, 303),
 ) -> dict[str, Any]:
-    """Execute Step 8.B staged hyperparameter tuning (T1-T7) on Train + Validation only."""
+    """Adım 8.B aşamalı hiperparametre ayarını (T1-T7) yalnızca Train + Validation üzerinde yürütür."""
     dataset = load_dataset(dataset_path)
     dataset.verify_no_leakage()
     train_pos = dataset.train
@@ -579,6 +581,7 @@ def run_step_8b_tuning(
     ms_results_by_label: dict[str, MultiSeedGAResult] = {}
     experiments: list[dict[str, Any]] = []
 
+    # Uzun süren deneylerde ara ilerlemeyi kaybetmemek için her aşamadan sonra sonuçları diske yazar.
     def _flush_progress(status: str = "IN_PROGRESS", extra: dict[str, Any] | None = None) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "step": "8.B",
@@ -598,7 +601,7 @@ def run_step_8b_tuning(
         report_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return payload
 
-    # T1: Current initial GAConfig defaults (20x15, depth=3, mutation_rate=0.25, mutation_scale=0.10)
+    # T1: Mevcut başlangıç GAConfig varsayılanları (20x15, depth=3, mutation_rate=0.25, mutation_scale=0.10)
     t1_cfg = GAConfig(
         population_size=20,
         generations=15,
@@ -625,7 +628,7 @@ def run_step_8b_tuning(
     ms_results_by_label["T1"] = t1_ms
     _flush_progress()
 
-    # T2: Isolate mutation_rate = 1/7
+    # T2: mutation_rate = 1/7 etkisini izole et
     t2_cfg = GAConfig(
         population_size=20,
         generations=15,
@@ -655,7 +658,7 @@ def run_step_8b_tuning(
     best_rate_entry = select_best_tuning_entry([t1_summary, t2_summary])
     best_mut_rate = float(best_rate_entry["config"]["mutation_rate"])
 
-    # T3: Isolate mutation_scale = 0.15 with best mutation_rate from T1/T2
+    # T3: T1/T2'den seçilen en iyi mutation_rate ile mutation_scale = 0.15 etkisini izole et
     t3_cfg = GAConfig(
         population_size=20,
         generations=15,
@@ -686,7 +689,7 @@ def run_step_8b_tuning(
     best_mut_rate = float(best_mut_entry["config"]["mutation_rate"])
     best_mut_scale = float(best_mut_entry["config"]["mutation_scale"])
 
-    # T4: Combined training budget increase (30x30)
+    # T4: Birleşik eğitim bütçesi artışı (30x30)
     t4_cfg = GAConfig(
         population_size=30,
         generations=30,
@@ -716,7 +719,7 @@ def run_step_8b_tuning(
     ms_results_by_label["T4"] = t4_ms
     _flush_progress()
 
-    # T5: Baseline-spec budget (30x50)
+    # T5: Temel belirtim bütçesi (30x50)
     t5_cfg = GAConfig(
         population_size=30,
         generations=50,
@@ -743,13 +746,13 @@ def run_step_8b_tuning(
     ms_results_by_label["T5"] = t5_ms
     _flush_progress()
 
-    # Select best across ALL T1-T5 (not T4/T5 only)
+    # Yalnızca T4/T5 arasından değil, tüm T1-T5 denemeleri arasından en iyisini seç
     best_d3_entry = select_best_tuning_entry([t1_summary, t2_summary, t3_summary, t4_summary, t5_summary])
     best_d3_label = str(best_d3_entry["label"])
     best_d3_ms = ms_results_by_label[best_d3_label]
     best_d3_cfg = best_d3_entry["config"]
 
-    # T6: Train best configuration among T1-T5 directly at depth = 4
+    # T6: T1-T5 arasındaki en iyi yapılandırmayı doğrudan depth = 4'te eğit
     t6_cfg = GAConfig(
         population_size=int(best_d3_cfg["population_size"]),
         generations=int(best_d3_cfg["generations"]),
@@ -775,7 +778,7 @@ def run_step_8b_tuning(
     experiments.append(t6_summary)
     _flush_progress()
 
-    # T7: Cross-depth evaluation of ALL 3 seeds' evolved weights from best(T1-T5) at depth = 4
+    # T7: En iyi(T1-T5) denemesindeki tüm 3 tohumun evrimleşmiş ağırlıklarını depth = 4'te çapraz derinlik değerlendirmesine al
     t7_summary = evaluate_cross_depth_seeds(
         "T7",
         source_ms_result=best_d3_ms,
@@ -785,7 +788,7 @@ def run_step_8b_tuning(
     )
     experiments.append(t7_summary)
 
-    # Compare T6 vs T7 at depth=4 fairly
+    # depth=4 düzeyinde T6 ve T7 sonuçlarını adil biçimde karşılaştır
     best_d4_winner = select_best_tuning_entry([t6_summary, t7_summary])
 
     return _flush_progress(
@@ -805,7 +808,7 @@ def _measure_clean_search_with_median_time(
     weights: MoveOrderingWeights,
     timing_repeats: int,
 ) -> dict[str, Any]:
-    """Run clean alphabeta_search passes over positions to measure all node metrics and median time."""
+    """Tüm düğüm metriklerini ve medyan süreyi ölçmek için pozisyonlar üzerinde temiz alphabeta_search geçişleri çalıştırır."""
     valid_depth = _validate_positive_int(depth, "depth")
     valid_repeats = _validate_positive_int(timing_repeats, "timing_repeats")
     if not positions:
@@ -863,7 +866,7 @@ def _measure_interleaved_pair_median_time(
     evolved_weights: MoveOrderingWeights,
     timing_repeats: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Measure node metrics and fair interleaved median timing (warm-up + alternating A/B passes)."""
+    """Düğüm metriklerini ve adil dönüşümlü medyan süre ölçümünü (ısınma geçişi + sırayla değişen A/B geçişleri) hesaplar."""
     valid_depth = _validate_positive_int(depth, "depth")
     valid_repeats = _validate_positive_int(timing_repeats, "timing_repeats")
     if not positions:
@@ -874,7 +877,7 @@ def _measure_interleaved_pair_median_time(
     games = [p.to_game() if isinstance(p, PositionSpec) else p.clone() for p in positions]
     n = len(games)
 
-    # Untimed warm-up pass for both weight sets + deterministic node metric capture
+    # Her iki ağırlık kümesi için süresiz ısınma geçişi ve deterministik düğüm metriklerinin kaydı
     def _run_pass(orderer: Any, record_nodes: bool) -> tuple[float, list[int], list[int], list[int], list[int]]:
         exp_l: list[int] = []
         vis_l: list[int] = []
@@ -893,6 +896,7 @@ def _measure_interleaved_pair_median_time(
     _, def_exp, def_vis, def_eval, def_cut = _run_pass(orderer_def, record_nodes=True)
     _, ev_exp, ev_vis, ev_eval, ev_cut = _run_pass(orderer_ev, record_nodes=True)
 
+    # Önbellek ve sistem yükü yanlılığını azaltmak için her tekrarda çöp toplama yapılır ve A/B sırası değiştirilir.
     def_times: list[float] = []
     ev_times: list[float] = []
     for rep in range(valid_repeats):
@@ -955,7 +959,7 @@ def evaluate_weights_comparison_on_positions(
     timing_repeats: int = 5,
     verify_best_move: bool = True,
 ) -> list[dict[str, Any]]:
-    """Compare default vs evolved weights at identical depths across all 6 metrics."""
+    """Varsayılan ve evrimleşmiş ağırlıkları aynı derinliklerde tüm 6 metrik üzerinden karşılaştırır."""
     if not positions:
         raise ValueError("positions must be non-empty.")
 
@@ -967,7 +971,7 @@ def evaluate_weights_comparison_on_positions(
         valid_depth = _validate_positive_int(depth, "depth")
         evaluator = FitnessEvaluator(reference_algorithm="minimax", verify_best_move=verify_best_move)
 
-        # Correctness verification (Minimax Value + verify_best_move)
+        # Doğruluk kontrolü (Minimax değeri + verify_best_move)
         default_check = evaluator.evaluate(default_chrom, positions, depth=valid_depth, verify_best_move=verify_best_move)
         evolved_check = evaluator.evaluate(evolved_chrom, positions, depth=valid_depth, verify_best_move=verify_best_move)
 
@@ -1037,7 +1041,7 @@ def replay_demo_log_comparison(
     *,
     timing_repeats: int = 5,
 ) -> dict[str, Any]:
-    """Re-evaluate saved demo_play positions with DEFAULT_WEIGHTS and Evolved Weights (median time)."""
+    """Kaydedilmiş demo_play pozisyonlarını DEFAULT_WEIGHTS ve evrimleşmiş ağırlıklarla (medyan süre) yeniden değerlendirir."""
     source = Path(demo_log_path)
     raw = json.loads(source.read_text(encoding="utf-8"))
     sessions = raw.get("sessions", [])
@@ -1067,7 +1071,7 @@ def replay_demo_log_comparison(
             recorded_scores.append(int(turn["minimax_score"]))
             all_games_by_depth.setdefault(int(turn["depth"]), []).append(game)
 
-        # Compare at session's search_depth
+        # Oturumun kendi search_depth derinliğinde karşılaştır
         comp = evaluate_weights_comparison_on_positions(
             turn_games,
             depths=(session_depth,),
@@ -1077,7 +1081,7 @@ def replay_demo_log_comparison(
             verify_best_move=True,
         )[0]
 
-        # Verify Minimax score agreement against original demo log records
+        # Minimax skorlarının orijinal demo günlüğü kayıtlarıyla uyumunu doğrula
         orderer_ev = create_weighted_orderer(evolved_weights)
         orderer_def = create_weighted_orderer(default_weights)
         for idx, g in enumerate(turn_games):
@@ -1127,7 +1131,7 @@ def generate_step_8c_plots(
     final_eval_report: dict[str, Any],
     output_dir: str | Path,
 ) -> list[str]:
-    """Generate Step 8.C tuning progression and test/demo comparison charts using Matplotlib."""
+    """Matplotlib kullanarak Adım 8.C ayar ilerleme ve test/demo karşılaştırma grafiklerini oluşturur."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1141,7 +1145,7 @@ def generate_step_8c_plots(
     d3_exps = [e for e in experiments if e.get("config", {}).get("search_depth") == 3]
     d4_exps = [e for e in experiments if e["label"] in ("T6", "T7")]
 
-    # Plot 1: Hyperparameter Tuning Progression (Validation Mean Expanded Nodes +- Std)
+    # Grafik 1: Hiperparametre Ayar İlerlemesi (Validation Ortalama Genişletilen Düğüm +- Std)
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
     if d3_exps:
         labels_3 = [e["label"] for e in d3_exps]
@@ -1177,7 +1181,7 @@ def generate_step_8c_plots(
     plt.close(fig)
     generated_files.append(str(tuning_plot_path))
 
-    # Plot 2: DEFAULT_WEIGHTS vs Evolved Weights on Test (d=3, d=4) and Demo (d=4)
+    # Grafik 2: Test (d=3, d=4) ve Demo (d=4) üzerinde DEFAULT_WEIGHTS ve Evrimleşmiş Ağırlıkların karşılaştırması
     test_comps = final_eval_report.get("test_evaluation", [])
     demo_overall = final_eval_report.get("demo_replay_evaluation", {}).get("overall_by_depth", [])
 
@@ -1244,7 +1248,7 @@ def run_step_8c_final_evaluation(
     source_label: str = "T4",
     timing_repeats: int = 5,
 ) -> dict[str, Any]:
-    """Run Step 8.C final evaluation using saved Validation-selected weights without retraining."""
+    """Yeniden eğitim yapmadan Validation ile seçilmiş kayıtlı ağırlıkları kullanarak Adım 8.C nihai değerlendirmesini çalıştırır."""
     dataset = load_dataset(dataset_path)
     dataset.verify_no_leakage()
 
@@ -1278,7 +1282,7 @@ def run_step_8c_final_evaluation(
     config_file = out_path / "ga_final_config.json"
     config_file.write_text(json.dumps(final_config_payload, indent=2), encoding="utf-8")
 
-    # Single-pass final evaluation on held-out Test split at depths 3 and 4
+    # Ayrı tutulan Test bölümü üzerinde derinlik 3 ve 4'te tek seferlik nihai değerlendirme
     test_eval = evaluate_weights_comparison_on_positions(
         dataset.test,
         depths=(3, 4),
@@ -1320,12 +1324,12 @@ def run_step_8c_final_evaluation(
 
 
 def extract_canonical_keys_from_dataset(dataset: PositionDataset) -> set[CanonicalKey]:
-    """Extract all mirror-invariant canonical board keys from an existing PositionDataset."""
+    """Mevcut bir PositionDataset içindeki ayna simetrisine değişmez tüm kanonik tahta anahtarlarını çıkarır."""
     return {pos.canonical_key() for pos in dataset.all_positions()}
 
 
 def extract_canonical_keys_from_demo_log(demo_log_path: str | Path) -> set[CanonicalKey]:
-    """Extract all mirror-invariant canonical board keys from a demo_play JSON log."""
+    """Bir demo_play JSON günlüğündeki ayna simetrisine değişmez tüm kanonik tahta anahtarlarını çıkarır."""
     source = Path(demo_log_path)
     if not source.exists():
         return set()
@@ -1352,7 +1356,7 @@ def build_stage_8d_dataset(
     exclude_dataset_path: str | Path | None = None,
     exclude_demo_log_path: str | Path | None = None,
 ) -> PositionDataset:
-    """Build a leakage-free 60/30/45 mixed-policy dataset excluded from prior datasets & demo log."""
+    """Önceki veri setleri ve demo günlüğündeki pozisyonları dışlayarak sızıntısız 60/30/45 karma politikadan oluşan veri seti oluşturur."""
     excluded: set[CanonicalKey] = set()
     if exclude_dataset_path is not None and Path(exclude_dataset_path).exists():
         prior_ds = load_dataset(exclude_dataset_path)
@@ -1372,7 +1376,7 @@ def build_stage_8d_dataset(
         excluded_canonical_keys=excluded,
     )
 
-    # Double-check zero overlap with excluded keys
+    # Dışlanan anahtarlarla sıfır çakışma olduğunu ikinci kez doğrula
     new_keys = extract_canonical_keys_from_dataset(ds)
     if not new_keys.isdisjoint(excluded):
         raise RuntimeError("Data leakage detected against excluded prior datasets or demo log.")
@@ -1386,7 +1390,7 @@ def _evaluate_seeds_on_val_depths(
     val_positions: Sequence[PositionSpec],
     depths: Sequence[int] = (3, 4),
 ) -> dict[str, Any]:
-    """Evaluate all seeds' best chromosomes on Validation at depths 3 and 4 with strict verification."""
+    """Tüm tohumların en iyi kromozomlarını derinlik 3 ve 4'te sıkı doğrulama ile Validation üzerinde değerlendirir."""
     _assert_no_test_positions(val_positions, "val_positions")
     evaluator = FitnessEvaluator(reference_algorithm="minimax", verify_best_move=True)
     default_chrom = Chromosome.from_weights(DEFAULT_WEIGHTS, bounds=ms_res.base_config.bounds)
@@ -1395,6 +1399,7 @@ def _evaluate_seeds_on_val_depths(
         for d in depths
     }
 
+    # Derinlikler arası ölçek farkını gidermek için her derinlikteki düğüm sayıları varsayılan ağırlıklara göre normalize edilir.
     per_seed_val: list[dict[str, Any]] = []
     for run in ms_res.runs:
         depth_metrics: dict[str, Any] = {}
@@ -1452,6 +1457,7 @@ def _evaluate_seeds_on_val_depths(
 
     comb_reds = [r["combined_reduction_percent"] for r in per_seed_val]
     mean_comb, std_comb = _mean_and_std(comb_reds)
+    # En iyi tohum, birleşik normalize genişletilen düğüm oranına ve eşitlik halinde ziyaret edilen düğüm oranına göre seçilir.
     best_seed_rec = min(
         per_seed_val,
         key=lambda r: (r["combined_norm_expanded"], r["combined_norm_visited"]),
@@ -1479,7 +1485,7 @@ def run_stage_8d_optimization(
     population_size: int = 20,
     generations: int = 20,
 ) -> dict[str, Any]:
-    """Run Stage 8.D Step 2 (Training & Optimization) on new 60/30 Train+Val ONLY (Test stays locked)."""
+    """Aşama 8.D Adım 2'yi (Eğitim ve Optimizasyon) yalnızca yeni 60/30 Train+Val üzerinde çalıştırır (Test bölümü kilitli kalır)."""
     out_dir = Path(stage_8d_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     dataset_path = out_dir / "dataset_8d.json"
@@ -1520,7 +1526,7 @@ def run_stage_8d_optimization(
         report_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return payload
 
-    # B0: Baseline on new Validation (30) at depth=3 and depth=4 (DEFAULT_WEIGHTS + prior Step 8.C T4)
+    # B0: Yeni Validation (30) üzerinde depth=3 ve depth=4 temel kıyaslaması (DEFAULT_WEIGHTS + önceki Adım 8.C T4)
     val_eval = FitnessEvaluator(reference_algorithm="minimax", verify_best_move=True)
     def_chrom = Chromosome.from_weights(DEFAULT_WEIGHTS)
     b0_baseline: dict[str, Any] = {}
@@ -1545,7 +1551,7 @@ def run_stage_8d_optimization(
 
     _flush(extra={"baseline_validation": b0_baseline})
 
-    # D1: New 60/30 mixed dataset ONLY (depth=3, no visited tiebreak)
+    # D1: Yalnızca yeni 60/30 karma veri seti (depth=3, ziyaret edilen düğüm eşitlik bozucu yok)
     d1_cfg = GAConfig(
         population_size=population_size,
         generations=generations,
@@ -1574,7 +1580,7 @@ def run_stage_8d_optimization(
     )
     _flush(extra={"baseline_validation": b0_baseline})
 
-    # D2: Add Visited Nodes tie-breaker
+    # D2: Ziyaret edilen düğüm (Visited Nodes) eşitlik bozucusunu ekle
     d2_cfg = GAConfig(
         population_size=population_size,
         generations=generations,
@@ -1603,7 +1609,7 @@ def run_stage_8d_optimization(
     )
     _flush(extra={"baseline_validation": b0_baseline})
 
-    # D3: Add Normalized Multi-Depth Fitness (depth=3 and depth=4) + Visited Nodes tie-breaker
+    # D3: Normalize Çoklu Derinlik Uygunluğu (depth=3 ve depth=4) + Ziyaret Edilen Düğüm eşitlik bozucusunu ekle
     d3_cfg = GAConfig(
         population_size=population_size,
         generations=generations,
@@ -1633,7 +1639,7 @@ def run_stage_8d_optimization(
     )
     _flush(extra={"baseline_validation": b0_baseline})
 
-    # D4 (Conditional): Study Gene Bounds + Mutation Scale only if D3 didn't reach >= 2.5% on both depths
+    # D4 (Koşullu): Yalnızca D3 her iki derinlikte >= %2.5 azalmaya ulaşamazsa gen sınırları + mutation_scale incelemesi yap
     d3_r3 = d3_eval["by_depth"]["depth_3"]["mean_reduction_percent"]
     d3_r4 = d3_eval["by_depth"]["depth_4"]["mean_reduction_percent"]
     if d3_r3 < 2.5 or d3_r4 < 2.5:
@@ -1681,7 +1687,7 @@ def run_stage_8d_optimization(
         )
         _flush(extra={"baseline_validation": b0_baseline})
 
-    # Select best overall experiment & candidate weights strictly via Validation (NO Test touched)
+    # Genel olarak en iyi deneyi ve aday ağırlıkları yalnızca Validation sonuçlarına göre seç (Test verisine kesinlikle dokunulmaz)
     best_exp = max(
         experiments,
         key=lambda e: (
@@ -1711,7 +1717,7 @@ def _measure_interleaved_group_median_time(
     weight_map: dict[str, MoveOrderingWeights],
     timing_repeats: int,
 ) -> dict[str, dict[str, Any]]:
-    """Measure node metrics and fair N-way interleaved median timing (warm-up + rotated order)."""
+    """Düğüm metriklerini ve adil N-yönlü dönüşümlü medyan süre ölçümünü (ısınma geçişi + döndürülmüş sıra) hesaplar."""
     valid_depth = _validate_positive_int(depth, "depth")
     valid_repeats = _validate_positive_int(timing_repeats, "timing_repeats")
     if not positions:
@@ -1739,12 +1745,13 @@ def _measure_interleaved_group_median_time(
                 cut_l.append(res.stats.cutoffs)
         return time.perf_counter() - start, exp_l, vis_l, eval_l, cut_l
 
-    # Untimed warm-up pass + deterministic node metric capture
+    # Süresiz ısınma geçişi ve deterministik düğüm metriklerinin kaydı
     node_records: dict[str, tuple[list[int], list[int], list[int], list[int]]] = {}
     for label in labels:
         _, exp_l, vis_l, eval_l, cut_l = _run_pass(orderers[label], record_nodes=True)
         node_records[label] = (exp_l, vis_l, eval_l, cut_l)
 
+    # Sıra yanlılığını dengelemek için her tekrarda çöp toplama uygulanır ve değerlendirme sırası döngüsel olarak kaydırılır.
     times_by_label: dict[str, list[float]] = {label: [] for label in labels}
     num_labels = len(labels)
     for rep in range(valid_repeats):
@@ -1836,7 +1843,7 @@ def evaluate_three_way_comparison_on_positions(
     timing_repeats: int = 7,
     verify_best_move: bool = True,
 ) -> list[dict[str, Any]]:
-    """Compare DEFAULT_WEIGHTS, Prior T4, and D2 weights at identical depths across all 6 metrics."""
+    """DEFAULT_WEIGHTS, Önceki T4 ve D2 ağırlıklarını aynı derinliklerde tüm 6 metrik üzerinden karşılaştırır."""
     if not positions:
         raise ValueError("positions must be non-empty.")
 
@@ -1898,7 +1905,7 @@ def replay_demo_log_three_way(
     default_weights: MoveOrderingWeights = DEFAULT_WEIGHTS,
     timing_repeats: int = 7,
 ) -> dict[str, Any]:
-    """Re-evaluate saved demo_play positions across DEFAULT, Prior T4, and D2 with fair timing."""
+    """Kaydedilmiş demo_play pozisyonlarını adil süre ölçümüyle DEFAULT, Önceki T4 ve D2 ağırlıkları üzerinden yeniden değerlendirir."""
     source = Path(demo_log_path)
     raw = json.loads(source.read_text(encoding="utf-8"))
     sessions = raw.get("sessions", [])
@@ -1945,6 +1952,7 @@ def replay_demo_log_three_way(
             verify_best_move=True,
         )[0]
 
+        # Üç ağırlık kümesinin de demo günlüğünde kayıtlı orijinal Minimax skorlarıyla birebir uyuştuğunu doğrula.
         for idx, g in enumerate(turn_games):
             for label, orderer in orderers.items():
                 res = alphabeta_search(g.clone(), depth=session_depth, move_orderer=orderer)
@@ -1993,7 +2001,7 @@ def generate_stage_8d_plots(
     final_eval_report: dict[str, Any],
     output_dir: str | Path,
 ) -> list[str]:
-    """Generate Stage 8.D convergence curves and 3-way Test/Demo comparison charts."""
+    """Aşama 8.D yakınsama eğrilerini ve 3-yönlü Test/Demo karşılaştırma grafiklerini oluşturur."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -2005,13 +2013,13 @@ def generate_stage_8d_plots(
 
     experiments = opt_report.get("experiments", [])
 
-    # Plot 1: Convergence Curves (per generation from saved history)
+    # Grafik 1: Yakınsama Eğrileri (kayıtlı geçmişten nesil bazında)
     single_depth_exps = [e for e in experiments if e.get("label") in ("D1", "D2")]
     multi_depth_exps = [e for e in experiments if e.get("label") in ("D3", "D4")]
     if single_depth_exps or multi_depth_exps:
         fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 
-        # Left panel: D1 & D2 (depth=3, mean expanded nodes on Train = -best_fitness)
+        # Sol panel: D1 ve D2 (depth=3, Train ortalama genişletilen düğüm = -best_fitness)
         colors_sd = {"D1": "#4C78A8", "D2": "#54A24B"}
         for exp in single_depth_exps:
             label = exp["label"]
@@ -2032,7 +2040,7 @@ def generate_stage_8d_plots(
         axes[0].grid(linestyle=":", alpha=0.6)
         axes[0].legend(fontsize=8)
 
-        # Right panel: D3 & D4 (Multi-Depth d=3,4, normalized mean expanded ratio = -best_fitness)
+        # Sağ panel: D3 ve D4 (Çoklu Derinlik d=3,4, normalize ortalama genişletilen oran = -best_fitness)
         colors_md = {"D3": "#F58518", "D4": "#B279A2"}
         for exp in multi_depth_exps:
             label = exp["label"]
@@ -2061,7 +2069,7 @@ def generate_stage_8d_plots(
         plt.close(fig)
         generated_files.append(str(conv_plot))
 
-    # Plot 2: 3-Way Comparison (DEFAULT vs Prior T4 vs D2) on Test (d=3, d=4) and Demo (d=4)
+    # Grafik 2: Test (d=3, d=4) ve Demo (d=4) üzerinde 3-Yönlü Karşılaştırma (DEFAULT, Önceki T4 ve D2)
     test_eval = final_eval_report.get("test_evaluation", [])
     demo_overall = final_eval_report.get("demo_replay_evaluation", {}).get("overall_by_depth", [])
     bar_groups: list[str] = []
@@ -2143,7 +2151,7 @@ def run_stage_8d_final_evaluation(
     source_label: str = "D2",
     timing_repeats: int = 7,
 ) -> dict[str, Any]:
-    """Run Stage 8.D Step 3 one-time Final Evaluation on locked Test (45) and Demo without retraining."""
+    """Kilitli Test (45) ve Demo üzerinde yeniden eğitim yapmadan Aşama 8.D Adım 3 tek seferlik nihai değerlendirmesini çalıştırır."""
     out_dir = Path(stage_8d_dir)
     opt_path = out_dir / "stage_8d_optimization.json"
     dataset_path = out_dir / "dataset_8d.json"
@@ -2157,6 +2165,7 @@ def run_stage_8d_final_evaluation(
     if chosen_entry is None:
         raise ValueError(f"Experiment {source_label!r} not found in {opt_path}.")
 
+    # Aday ağırlık dosyasının Validation ile seçilen deneyin ağırlıklarıyla birebir eşleştiğini doğrula.
     d2_weights = load_weights(cand_weights_path)
     expected_vec = tuple(float(x) for x in chosen_entry["best_weights"])
     if d2_weights.to_vector() != expected_vec:
@@ -2187,7 +2196,7 @@ def run_stage_8d_final_evaluation(
     final_config_file = out_dir / "stage_8d_final_config.json"
     final_config_file.write_text(json.dumps(final_config_payload, indent=2), encoding="utf-8")
 
-    # Single-pass final evaluation on held-out Test (45) at depths 3 and 4
+    # Ayrı tutulan Test (45) bölümü üzerinde derinlik 3 ve 4'te tek seferlik nihai değerlendirme
     test_eval = evaluate_three_way_comparison_on_positions(
         dataset.test,
         depths=(3, 4),

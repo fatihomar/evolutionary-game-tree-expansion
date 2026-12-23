@@ -1,4 +1,4 @@
-"""Experimental evaluation package for EvoSearch AI (Member 4, Stage 9)."""
+"""EvoSearch AI için deneysel değerlendirme paketi (Üye 4, Aşama 9)."""
 
 from __future__ import annotations
 
@@ -130,6 +130,7 @@ __all__ = sorted(
 )
 
 
+# Ağır alt modülleri paket içe aktarımında yüklemek yerine talep üzerine tembel (lazy) içe aktarır.
 def __getattr__(name: str) -> Any:
     if name in _POSITION_EXPORTS:
         module = import_module(".positions", __name__)

@@ -1,11 +1,12 @@
-"""Fair swapped-role Connect Four tournament for EvoSearch AI (Stage 9, Step 10).
+"""EvoSearch AI için adil, rol değişimli Connect Four turnuvası (Aşama 9, Adım 10).
 
-Compares ``ga_frozen`` (D2, seed=101) against all 5 protocol baselines at equal
-fixed search depth across identical, mirror-deduplicated 4-ply legal openings,
-playing every opening twice with swapped roles (GA as PLAYER_1 and GA as PLAYER_2).
+``ga_frozen`` (D2, seed=101) yöntemini, aynı ve ayna simetrisinden arındırılmış
+4 katmanlı (4-ply) yasal açılışlar üzerinde eşit sabit arama derinliğinde 5 protokol
+temel yönteminin tamamıyla karşılaştırır; her açılış rol değişimiyle iki kez oynanır
+(GA hem PLAYER_1 hem PLAYER_2 olarak).
 
-Uses ``ConnectFourGame.get_winner()`` and ``ConnectFourGame.is_draw()`` strictly
-without modifying ``src/game``, ``src/search``, or ``src/ga``.
+``src/game``, ``src/search`` veya ``src/ga`` modüllerini değiştirmeden yalnızca
+``ConnectFourGame.get_winner()`` ve ``ConnectFourGame.is_draw()`` arayüzlerini kullanır.
 """
 
 from __future__ import annotations
@@ -99,7 +100,7 @@ def _relative_or_posix(path: Path, repo_root: Path) -> str:
 
 @dataclass(frozen=True)
 class TournamentOpening:
-    """One legal, non-terminal, mirror-deduplicated opening sequence."""
+    """Yasal, bitiş durumu olmayan ve ayna simetrisinden arındırılmış tekil açılış dizisi."""
 
     opening_id: str
     moves: tuple[int, ...]
@@ -122,7 +123,7 @@ def generate_tournament_openings(
     openings_seed: int = DEFAULT_OPENINGS_SEED,
     opening_plies: int = DEFAULT_OPENING_PLIES,
 ) -> tuple[TournamentOpening, ...]:
-    """Generate unique, legal, non-terminal, mirror-deduplicated openings covering all 7 columns."""
+    """7 sütunun tamamını kapsayan, benzersiz, yasal, bitiş durumu olmayan ve ayna simetrisinden arındırılmış açılışlar üretir."""
     if isinstance(num_openings, bool) or not isinstance(num_openings, int) or num_openings < 1:
         raise ValueError(f"num_openings must be int >= 1, got {num_openings!r}.")
     if isinstance(opening_plies, bool) or not isinstance(opening_plies, int) or opening_plies < 1:
@@ -139,6 +140,7 @@ def generate_tournament_openings(
         if attempts > max_attempts:
             raise RuntimeError(f"Could not generate {num_openings} unique openings after {max_attempts} attempts.")
 
+        # İlk hamle sütununu 0..COLS-1 arasında döngüsel seçerek tüm başlangıç sütunlarını dengeli kapsa
         first_col = len(openings) % COLS
         game = ConnectFourGame(starting_player=PLAYER_1)
         moves = [first_col]
@@ -156,6 +158,7 @@ def generate_tournament_openings(
         if aborted or game.is_terminal():
             continue
 
+        # Yatay ayna simetrisine sahip eşdeğer tahtaları tekilleştirmek için kanonik anahtar kullan
         ckey = canonical_board_key(game)
         if ckey in seen_keys:
             continue
@@ -176,14 +179,14 @@ def derive_tournament_ply_seed(
     ga_player: int,
     ply: int,
 ) -> int:
-    """Deterministically derive a per-ply RNG seed for random_ordering during a tournament game."""
+    """Turnuva maçı sırasında random_ordering için katman (ply) bazında deterministik RNG tohumu türetir."""
     payload = f"{opponent_ordering_seed}:{opening_id}:gaP{ga_player}:ply{ply}".encode("utf-8")
     return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big")
 
 
 @dataclass(frozen=True)
 class TournamentGameRow:
-    """Single completed game record from the perspective of ga_frozen."""
+    """ga_frozen perspektifinden tamamlanmış tekil maç kaydı."""
 
     run_id: str
     game_index: int
@@ -246,7 +249,7 @@ def play_single_tournament_game(
     ga_training_seed: int = FROZEN_GA_TRAINING_SEED,
     opponent_ordering_seed: int | None = None,
 ) -> TournamentGameRow:
-    """Play one full Connect Four game from ``opening`` at equal fixed ``depth``."""
+    """``opening`` başlangıcından itibaren eşit sabit ``depth`` ile tam bir Connect Four maçı oynar."""
     if opponent not in TOURNAMENT_OPPONENTS:
         raise ValueError(f"Unknown opponent {opponent!r}; expected one of {TOURNAMENT_OPPONENTS}.")
     if ga_player not in (PLAYER_1, PLAYER_2):
@@ -267,6 +270,7 @@ def play_single_tournament_game(
     ga_time_ms = 0.0
     opp_time_ms = 0.0
 
+    # Arama fonksiyonlarının tahta durumunu yan etkiyle değiştirmemesi için her hamlede kopya tahta geçir
     while not game.is_terminal():
         cur = game.get_current_player()
         if cur == ga_player:
@@ -299,6 +303,7 @@ def play_single_tournament_game(
         game.make_move(res.best_move)
         ply += 1
 
+    # Maç sonucunu ve puanlamayı (galibiyet=1.0, beraberlik=0.5, mağlubiyet=0.0) GA perspektifinden kaydet
     winner = game.get_winner()
     is_draw = game.is_draw()
     if is_draw:
@@ -339,7 +344,7 @@ def play_single_tournament_game(
 
 
 def summarize_tournament_rows(rows: Sequence[TournamentGameRow]) -> list[dict[str, Any]]:
-    """Compute W/D/L, Win rate = W/N, Score rate = (W + 0.5D)/N, and role breakdown per opponent."""
+    """Her rakip için G/B/M, Galibiyet Oranı = W/N, Skor Oranı = (W + 0.5D)/N ve rol kırılımını hesaplar."""
     by_opp: dict[str, list[TournamentGameRow]] = {}
     for r in rows:
         by_opp.setdefault(r.opponent, []).append(r)
@@ -401,7 +406,7 @@ def run_tournament_experiment(
     cli_command: Sequence[str] | None = None,
     verbose: bool = True,
 ) -> dict[str, Any]:
-    """Run a fair swapped-role tournament comparing ga_frozen against all selected opponents."""
+    """ga_frozen yöntemini seçilen tüm rakiplerle karşılaştıran adil, rol değişimli turnuvayı çalıştırır."""
     t_overall = time.perf_counter()
     if not opponents:
         raise ValueError("opponents must be non-empty.")
@@ -499,6 +504,7 @@ def run_tournament_experiment(
         t_opp = time.perf_counter()
         if verbose:
             print(f"Playing {len(openings) * 2} swapped-role games (d={depth}): ga_frozen vs {opp}...", flush=True)
+        # İlk hamle avantajını sıfırlamak için her açılışı GA hem PLAYER_1 hem PLAYER_2 olacak şekilde iki kez oynat
         for op_idx, opening in enumerate(openings):
             opp_seed = int(random_seeds[op_idx % len(random_seeds)]) if opp == "random_ordering" else None
             for ga_player in (PLAYER_1, PLAYER_2):
@@ -584,7 +590,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point for the fair swapped-role Connect Four tournament."""
+    """Adil, rol değişimli Connect Four turnuvası için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     is_full = args.mode == "full"
 

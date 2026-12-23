@@ -1,4 +1,4 @@
-"""Unit tests for Stage 8 Genetic Algorithm."""
+"""Aşama 8 Genetik Algoritma için birim testleri."""
 
 from __future__ import annotations
 
@@ -95,14 +95,14 @@ def test_chromosome_roundtrip_hashability_and_exact_tuple() -> None:
     assert chrom[0] == DEFAULT_WEIGHTS.w_win
     assert chrom[6] == DEFAULT_WEIGHTS.w_gift_penalty
 
-    # Exact tuple & hashability for future Fitness Cache keys
+    # Gelecekteki Fitness Cache anahtarları için tam tuple ve hashlenebilirlik kontrolü
     chrom_copy = Chromosome.from_vector(list(DEFAULT_WEIGHTS.to_vector()))
     assert chrom == chrom_copy
     assert hash(chrom) == hash(chrom_copy)
     cache = {chrom.to_vector(): -42.0}
     assert cache[chrom_copy.to_vector()] == -42.0
 
-    # Custom MoveOrderingWeights roundtrip
+    # Özel MoveOrderingWeights gidiş-dönüş (roundtrip) kontrolü
     custom_weights = MoveOrderingWeights(5000.0, 2500.0, 5.0, 40.0, 10.0, 12.0, -250.0)
     custom_chrom = Chromosome.from_weights(custom_weights)
     assert custom_chrom.to_weights() == custom_weights
@@ -192,7 +192,7 @@ def test_random_and_perturbed_chromosomes_stay_within_bounds_and_are_determinist
     for bound, val in zip(DEFAULT_GENE_BOUNDS, pert1.genes):
         assert bound.contains(val)
 
-    # Zero perturbation scale preserves base weights exactly
+    # Sıfır pertürbasyon ölçeği temel ağırlıkları birebir korur
     zero_pert = create_perturbed_chromosome(DEFAULT_WEIGHTS, rng1, perturbation_scale=0.0)
     assert zero_pert.to_weights() == DEFAULT_WEIGHTS
 
@@ -208,7 +208,7 @@ def test_hybrid_initialization_includes_exact_default_weights_and_respects_confi
     )
 
     assert len(pop) == pop_size
-    # First individual must be exact unmodified DEFAULT_WEIGHTS
+    # İlk birey değiştirilmemiş birebir DEFAULT_WEIGHTS olmalıdır
     assert pop[0].to_weights() == DEFAULT_WEIGHTS
     assert pop[0].to_vector() == DEFAULT_WEIGHTS.to_vector()
 
@@ -217,12 +217,12 @@ def test_hybrid_initialization_includes_exact_default_weights_and_respects_confi
         for bound, val in zip(DEFAULT_GENE_BOUNDS, chrom.genes):
             assert bound.contains(val)
 
-    # Size 1 returns only unmodified DEFAULT_WEIGHTS
+    # Boyut 1 yalnızca değiştirilmemiş DEFAULT_WEIGHTS döndürür
     pop_one = initialize_population(population_size=1, rng=random.Random(123))
     assert len(pop_one) == 1
     assert pop_one[0].to_weights() == DEFAULT_WEIGHTS
 
-    # Determinism across identical seeds
+    # Aynı seed değerleri arasında determinizm kontrolü
     pop_repeat = initialize_population(
         population_size=pop_size,
         rng=random.Random(123),
@@ -258,7 +258,7 @@ def test_hybrid_initialization_with_custom_bounds_and_ratios() -> None:
         for bound, val in zip(custom_bounds, chrom.genes):
             assert bound.contains(val)
 
-    # Rejects custom bounds that exclude DEFAULT_WEIGHTS without silently modifying them
+    # DEFAULT_WEIGHTS'i dışlayan özel sınırları sessizce değiştirmeden reddeder
     narrow_bounds = build_gene_bounds([(0.0, 1.0)] * VECTOR_LENGTH)
     with pytest.raises(ValueError):
         initialize_population(population_size=5, rng=random.Random(7), bounds=narrow_bounds)
@@ -294,17 +294,17 @@ def test_tournament_selection_selects_fittest_and_breaks_ties_reproducibly() -> 
     pop = initialize_population(population_size=5, rng=random.Random(11))
     fitnesses = [-120.0, -45.0, -80.0, -10.0, -90.0]
 
-    # Full-population tournament always picks global best
+    # Tüm popülasyon turnuvası her zaman küresel en iyiyi seçer
     winner = tournament_selection(pop, fitnesses, tournament_size=len(pop), rng=random.Random(1))
     assert winner == pop[3]
 
-    # Size-1 tournament returns a valid individual reproducibly
+    # Boyut-1 turnuvası geçerli bir bireyi tekrarlanabilir şekilde döndürür
     w1 = tournament_selection(pop, fitnesses, tournament_size=1, rng=random.Random(99))
     w2 = tournament_selection(pop, fitnesses, tournament_size=1, rng=random.Random(99))
     assert w1 == w2
     assert w1 in pop
 
-    # Equal fitnesses: deterministic & reproducible tie-breaking (first sampled candidate)
+    # Eşit fitness değerleri: deterministik ve tekrarlanabilir eşitlik bozma (ilk örneklenen aday)
     tied_fitnesses = [-50.0] * len(pop)
     rng_a = random.Random(2026)
     rng_b = random.Random(2026)
@@ -341,14 +341,14 @@ def test_arithmetic_crossover_rates_zero_and_one_and_immutability() -> None:
     p1_orig = p1.genes
     p2_orig = p2.genes
 
-    # Rate 0.0: zero gene change and parents untouched
+    # Oran 0.0: sıfır gen değişikliği ve ebeveynlere dokunulmaz
     c1_zero, c2_zero = arithmetic_crossover(p1, p2, crossover_rate=0.0, rng=random.Random(10))
     assert c1_zero.genes == p1_orig
     assert c2_zero.genes == p2_orig
     assert p1.genes == p1_orig
     assert p2.genes == p2_orig
 
-    # Rate 1.0 (whole arithmetic): children lie between parents, within bounds, and reproducible
+    # Oran 1.0 (tam aritmetik): çocuklar ebeveynler arasında, sınırlar içinde ve tekrarlanabilir olur
     c1_a, c2_a = arithmetic_crossover(p1, p2, crossover_rate=1.0, rng=random.Random(42))
     c1_b, c2_b = arithmetic_crossover(p1, p2, crossover_rate=1.0, rng=random.Random(42))
     assert (c1_a, c2_a) == (c1_b, c2_b)
@@ -360,7 +360,7 @@ def test_arithmetic_crossover_rates_zero_and_one_and_immutability() -> None:
         assert bound.contains(c1_a[idx])
         assert bound.contains(c2_a[idx])
 
-    # Per-gene alpha mode
+    # Gen başına alpha modu
     c1_pg, c2_pg = arithmetic_crossover(
         p1, p2, crossover_rate=1.0, rng=random.Random(42), per_gene_alpha=True
     )
@@ -369,7 +369,7 @@ def test_arithmetic_crossover_rates_zero_and_one_and_immutability() -> None:
         assert bound.contains(c1_pg[idx])
         assert bound.contains(c2_pg[idx])
 
-    # Parents still untouched
+    # Ebeveynler hâlâ değişmemiştir
     assert p1.genes == p1_orig
     assert p2.genes == p2_orig
 
@@ -391,16 +391,16 @@ def test_gaussian_mutation_edge_cases_clamping_and_immutability() -> None:
     base = Chromosome.from_weights(DEFAULT_WEIGHTS)
     orig_genes = base.genes
 
-    # mutation_rate = 0.0 -> zero gene changes
+    # mutation_rate = 0.0 -> sıfır gen değişikliği
     unmutated_rate0 = gaussian_mutation(base, mutation_rate=0.0, rng=random.Random(7), mutation_scale=0.5)
     assert unmutated_rate0.genes == orig_genes
     assert base.genes == orig_genes
 
-    # mutation_scale = 0.0 (Sigma = 0) even with mutation_rate = 1.0 -> zero gene changes
+    # mutation_rate = 1.0 olsa bile mutation_scale = 0.0 (Sigma = 0) -> sıfır gen değişikliği
     unmutated_sigma0 = gaussian_mutation(base, mutation_rate=1.0, rng=random.Random(7), mutation_scale=0.0)
     assert unmutated_sigma0.genes == orig_genes
 
-    # mutation_rate = 1.0 with positive sigma -> mutates all genes, reproducible & clamped
+    # Pozitif sigma ile mutation_rate = 1.0 -> tüm genleri mutasyona uğratır, tekrarlanabilir ve sınırlanmıştır
     m1 = gaussian_mutation(base, mutation_rate=1.0, rng=random.Random(15), mutation_scale=0.2)
     m2 = gaussian_mutation(base, mutation_rate=1.0, rng=random.Random(15), mutation_scale=0.2)
     assert m1 == m2
@@ -408,7 +408,7 @@ def test_gaussian_mutation_edge_cases_clamping_and_immutability() -> None:
     for idx, bound in enumerate(DEFAULT_GENE_BOUNDS):
         assert bound.contains(m1[idx])
 
-    # Per-gene mutation_scale sequence: 0.0 leaves selected genes untouched while others mutate
+    # Gen başına mutation_scale dizisi: 0.0 seçili genlere dokunmazken diğerlerini mutasyona uğratır
     selective_scales = [0.0, 0.25, 0.0, 0.25, 0.0, 0.0, 0.25]
     m_sel = gaussian_mutation(base, mutation_rate=1.0, rng=random.Random(33), mutation_scale=selective_scales)
     assert m_sel[0] == orig_genes[0]
@@ -417,7 +417,7 @@ def test_gaussian_mutation_edge_cases_clamping_and_immutability() -> None:
     assert m_sel[5] == orig_genes[5]
     assert (m_sel[1], m_sel[3], m_sel[6]) != (orig_genes[1], orig_genes[3], orig_genes[6])
 
-    # Boundary clamping with custom bounds and huge sigma
+    # Özel sınırlar ve çok büyük sigma ile sınır kırpma (clamping) kontrolü
     custom_bounds = build_gene_bounds(
         [
             (9_900.0, 10_100.0),
@@ -471,12 +471,12 @@ def test_generate_dataset_defaults_phases_players_and_tactical_diversity() -> No
     assert stats.validation.phase_counts == {"early": 4, "midgame": 4, "late": 4}
     assert stats.test.phase_counts == {"early": 6, "midgame": 6, "late": 6}
 
-    # Both PLAYER_1 and PLAYER_2 must be represented inside each split
+    # Her bölünmede hem PLAYER_1 hem de PLAYER_2 temsil edilmelidir
     for split_stats in (stats.train, stats.validation, stats.test):
         assert split_stats.player_counts[PLAYER_1] > 0
         assert split_stats.player_counts[PLAYER_2] > 0
 
-    # Tactical diversity across the full dataset
+    # Tüm veri seti genelinde taktiksel çeşitlilik kontrolü
     total_wins = (
         stats.train.tactical_counts["immediate_win"]
         + stats.validation.tactical_counts["immediate_win"]
@@ -495,7 +495,7 @@ def test_generate_dataset_defaults_phases_players_and_tactical_diversity() -> No
     assert total_wins + total_blocks + total_gifts > 0
     assert total_gifts > 0
 
-    # Every position must replay legally to a non-terminal state
+    # Her pozisyon yasal biçimde tekrar oynatılarak bitiş-dışı (non-terminal) bir duruma ulaşmalıdır
     for pos in dataset.all_positions():
         game = pos.to_game()
         assert not game.is_terminal()
@@ -512,7 +512,7 @@ def test_dataset_reproducibility_and_no_leakage_or_mirror_overlap() -> None:
     assert ds1 == ds2
     assert ds1 != ds3
 
-    # Canonical key matches horizontally mirrored board
+    # Kanonik anahtar yatay olarak aynalanmış tahtayla eşleşir
     g_left = ConnectFourGame()
     g_right = ConnectFourGame()
     for c_left, c_right in ((0, COLS - 1 - 0), (1, COLS - 1 - 1), (0, COLS - 1 - 0)):
@@ -520,7 +520,7 @@ def test_dataset_reproducibility_and_no_leakage_or_mirror_overlap() -> None:
         g_right.make_move(c_right)
     assert canonical_board_key(g_left) == canonical_board_key(g_right)
 
-    # All source games and canonical keys are unique across train, validation, and test
+    # Tüm kaynak oyunlar ve kanonik anahtarlar train, validation ve test genelinde benzersizdir
     all_pos = ds1.all_positions()
     assert len({p.source_game_id for p in all_pos}) == len(all_pos)
     assert len({p.canonical_key() for p in all_pos}) == len(all_pos)
@@ -620,15 +620,15 @@ def test_dataset_json_roundtrip_and_validation_on_load(tmp_path: Path) -> None:
     loaded = load_dataset(json_path)
     assert loaded == dataset
 
-    # Tamper with JSON to contain an illegal/terminal win sequence -> must fail on load
+    # JSON'ı geçersiz/bitiş (terminal) galibiyet dizisi içerecek şekilde boz -> yüklemede hata vermeli
     corrupted = json.loads(json_path.read_text(encoding="utf-8"))
-    corrupted["train"][0]["moves"] = [0, 6, 1, 6, 2, 6, 3]  # P1 wins immediately -> terminal!
+    corrupted["train"][0]["moves"] = [0, 6, 1, 6, 2, 6, 3]  # P1 hemen kazanır -> terminal durum!
     bad_path = tmp_path / "corrupted_terminal.json"
     bad_path.write_text(json.dumps(corrupted), encoding="utf-8")
     with pytest.raises(ValueError):
         load_dataset(bad_path)
 
-    # Tamper with JSON to introduce out-of-range column
+    # JSON'ı aralık dışı sütun ekleyecek şekilde boz
     corrupted_col = json.loads(json_path.read_text(encoding="utf-8"))
     corrupted_col["train"][0]["moves"] = [0, 9]
     bad_col_path = tmp_path / "corrupted_col.json"
@@ -710,7 +710,7 @@ def test_fitness_cache_uses_exact_tuple_and_isolates_datasets_depths_and_flags(
     tiny_diff[2] += 1e-6
     c1_perturbed = Chromosome.from_vector(tiny_diff)
 
-    # 1st call: miss on both fitness and reference caches
+    # 1. çağrı: hem fitness hem de referans önbelleklerinde ıskalama (miss)
     evaluator.evaluate(c1, ds.train, depth=2)
     assert ab_calls == 2
     assert mm_calls == 2
@@ -723,41 +723,41 @@ def test_fitness_cache_uses_exact_tuple_and_isolates_datasets_depths_and_flags(
     assert stats.alphabeta_ref_calls == 0
     assert stats.verification_search_calls == 0
 
-    # 2nd call with exact equal chromosome -> fitness cache hit (0 new searches)
+    # 2. çağrı: birebir eşit kromozomla -> fitness önbellek isabeti (0 yeni arama)
     evaluator.evaluate(c1_exact, ds.train, depth=2)
     assert ab_calls == 2
     assert mm_calls == 2
     assert evaluator.get_stats().fitness_cache_hits == 1
 
-    # 3rd call with +1e-6 difference (no rounding) -> fitness cache miss, ref cache hit!
+    # 3. çağrı: +1e-6 farkla (yuvarlama yok) -> fitness önbellek ıskalaması, referans önbellek isabeti!
     evaluator.evaluate(c1_perturbed, ds.train, depth=2)
     assert ab_calls == 4
     assert mm_calls == 2
     assert evaluator.get_stats().ref_cache_hits == 2
 
-    # 4th call on validation split -> isolated from train cache
+    # 4. çağrı: validation bölünmesi üzerinde -> train önbelleğinden izole
     evaluator.evaluate(c1, ds.validation, depth=2)
     assert ab_calls == 6
     assert mm_calls == 4
 
-    # 5th call at depth=3 -> isolated from depth=2 cache
+    # 5. çağrı: depth=3 seviyesinde -> depth=2 önbelleğinden izole
     evaluator.evaluate(c1, ds.train, depth=3)
     assert ab_calls == 8
     assert mm_calls == 6
 
-    # 6th call flipping verify_best_move=True -> MUST NOT bypass verification via cache!
+    # 6. çağrı: verify_best_move=True açıldığında -> önbellek üzerinden doğrulama ASLA atlanmamalıdır!
     ev_verified = evaluator.evaluate(c1, ds.train, depth=2, verify_best_move=True)
     assert ev_verified.verified_best_move is True
     assert ab_calls == 10
     assert evaluator.get_stats().verification_search_calls == 2
 
-    # 7th call switching reference_algorithm to "alphabeta" -> isolated ref & fitness caches!
+    # 7. çağrı: reference_algorithm "alphabeta" yapıldığında -> izole referans ve fitness önbellekleri!
     ev_ab_ref = evaluator.evaluate(c1, ds.train, depth=2, reference_algorithm="alphabeta")
     assert ev_ab_ref.reference_algorithm == "alphabeta_raw"
     assert evaluator.get_stats().alphabeta_ref_calls == 2
-    assert ab_calls == 14  # 2 ref calls + 2 fitness calls
+    assert ab_calls == 14  # 2 referans çağrısı + 2 fitness çağrısı
 
-    # Totals consistency check
+    # Toplam tutarlılık kontrolü
     final_stats = evaluator.get_stats()
     assert final_stats.total_search_calls == (
         final_stats.fitness_search_calls
@@ -804,12 +804,12 @@ def test_verify_best_move_handles_asymmetric_perspective_and_catches_errors(
 ) -> None:
     import src.ga.fitness as fitness_mod
 
-    # Construct a non-terminal position where an open 3 exists -> evaluate_board(g, P1) != -evaluate_board(g, P2)
+    # Açık üçlü içeren bitiş-dışı bir pozisyon oluştur -> evaluate_board(g, P1) != -evaluate_board(g, P2)
     asym_game = ConnectFourGame()
     for col in (0, 6, 1, 6, 3, 5):
         asym_game.make_move(col)
     probe = asym_game.clone()
-    probe.make_move(4)  # P1 places at (5,4) creating open 3 with (5,0)? No, let's place (3,6,3,6,3,0) -> vertical open 3!
+    probe.make_move(4)  # P1'in (5,4) hamlesi yerine (3,6,3,6,3,0) ile dikey açık üçlü kurulur!
     asym_game = ConnectFourGame()
     for col in (3, 6, 3, 6, 3, 0):
         asym_game.make_move(col)
@@ -821,11 +821,11 @@ def test_verify_best_move_handles_asymmetric_perspective_and_catches_errors(
     assert ev.verified_best_move is True
     assert evaluator.get_stats().verification_search_calls == 1
 
-    # Original game state preserved
+    # Orijinal oyun durumu korunmuş olmalıdır
     assert asym_game.get_move_count() == 6
     assert asym_game.get_current_player() == PLAYER_1
 
-    # Detect wrong best_score (Equivalence failure)
+    # Hatalı best_score tespiti (Search Equivalence ihlali)
     orig_ab = fitness_mod.alphabeta_search
 
     def bad_score_ab(g: ConnectFourGame, depth: int, move_orderer: object = None) -> SearchResult:
@@ -836,7 +836,7 @@ def test_verify_best_move_handles_asymmetric_perspective_and_catches_errors(
     with pytest.raises(RuntimeError, match="Equivalence"):
         FitnessEvaluator(reference_algorithm="minimax").evaluate(chrom, [asym_game], depth=2)
 
-    # Detect suboptimal best_move even when best_score matches ref_score
+    # best_score, ref_score ile eşleşse bile optimal olmayan best_move tespiti
     def bad_move_ab(g: ConnectFourGame, depth: int, move_orderer: object = None) -> SearchResult:
         res = orig_ab(g, depth=depth, move_orderer=move_orderer)  # type: ignore[arg-type]
         bad_col = 0 if res.best_move != 0 else 6
@@ -903,7 +903,7 @@ def test_ga_config_validation() -> None:
 
 def test_run_ga_history_elitism_determinism_and_population_preservation() -> None:
     ds = generate_dataset(train_size=4, val_size=3, test_size=3, dataset_seed=31)
-    # Odd population_size=5 with elitism_count=2 exercises exact population sizing
+    # elitism_count=2 ile tek sayı population_size=5, tam popülasyon boyutlandırmasını sınar
     config = GAConfig(
         population_size=5,
         generations=4,
@@ -922,27 +922,27 @@ def test_run_ga_history_elitism_determinism_and_population_preservation() -> Non
     res2 = run_ga(config, train_positions=ds.train, val_positions=ds.validation)
 
     assert isinstance(res1, GAResult)
-    # history includes Generation 0 + generations 1..4
+    # history, Nesil 0 + 1..4 nesillerini içerir
     assert len(res1.history) == config.generations + 1
     assert [g.generation for g in res1.history] == [0, 1, 2, 3, 4]
     for g in res1.history:
         assert isinstance(g, GenerationStats)
 
-    # Elitism guarantees monotonic non-decreasing generation best_fitness
+    # Elitizm, nesiller boyunca monotonik olarak azalmayan best_fitness değerini garanti eder
     for idx in range(1, len(res1.history)):
         assert res1.history[idx].best_fitness >= res1.history[idx - 1].best_fitness
         assert res1.history[idx].best_so_far_fitness >= res1.history[idx - 1].best_so_far_fitness
 
-    # Best-so-far preserved cleanly and elites produce cache hits
+    # Şu ana kadarki en iyi (best-so-far) temiz biçimde korunur ve elitler önbellek isabeti üretir
     assert res1.best_chromosome == res1.history[-1].best_so_far_chromosome
     assert res1.best_weights == res1.best_chromosome.to_weights()
     assert res1.evaluator_stats.fitness_cache_hits > 0
 
-    # Validation comparison recorded even if improvement is 0 or negative
+    # İyileşme 0 veya negatif olsa bile doğrulama karşılaştırması kaydedilir
     assert isinstance(res1.validation_comparison, ValidationComparison)
     assert res1.validation_comparison.evolved_evaluation.verified_best_move is True
 
-    # Determinism without requiring identical wall-clock timings
+    # Birebir duvar saati (wall-clock) süreleri gerektirmeden determinizm kontrolü
     assert res1.best_weights == res2.best_weights
     assert res1.best_chromosome == res2.best_chromosome
     assert [
@@ -957,7 +957,7 @@ def test_run_ga_history_elitism_determinism_and_population_preservation() -> Non
 def test_run_ga_tracks_best_so_far_when_elitism_zero_and_warns_on_full_elitism() -> None:
     ds = generate_dataset(train_size=3, val_size=0, test_size=0, dataset_seed=55)
 
-    # elitism_count = 0: tracks global best-so-far across all generations
+    # elitism_count = 0: tüm nesiller boyunca küresel best-so-far bireyini takip eder
     cfg_no_elite = GAConfig(
         population_size=4,
         generations=4,
@@ -975,7 +975,7 @@ def test_run_ga_tracks_best_so_far_when_elitism_zero_and_warns_on_full_elitism()
     assert res_no_elite.best_train_evaluation.fitness == max_gen_fitness
     assert res_no_elite.history[-1].best_so_far_fitness == max_gen_fitness
 
-    # elitism_count == population_size emits warning
+    # elitism_count == population_size uyarı (UserWarning) üretir
     cfg_full_elite = GAConfig(
         population_size=4,
         generations=2,
@@ -1008,7 +1008,7 @@ def test_run_ga_and_multi_seed_reject_test_split_and_distinguish_recursive_calls
     with pytest.raises(ValueError, match="test"):
         run_multi_seed_ga(cfg, seeds=[1, 2], train_positions=ds.train, val_positions=ds.test)
 
-    # Multi-seed selection via validation only
+    # Çoklu-seed seçimi yalnızca validation üzerinden yapılır
     ms_res = run_multi_seed_ga(cfg, seeds=[10, 20], train_positions=ds.train, val_positions=ds.validation)
     assert isinstance(ms_res, MultiSeedGAResult)
     assert ms_res.seeds == (10, 20)
@@ -1016,7 +1016,7 @@ def test_run_ga_and_multi_seed_reject_test_split_and_distinguish_recursive_calls
     assert ms_res.selected_weights == ms_res.best_run.best_weights
     assert ms_res.validation_comparison == ms_res.best_run.validation_comparison
 
-    # Verification stats distinguish checks vs recursive verification calls
+    # Doğrulama istatistikleri kontroller ile özyinelemeli doğrulama çağrılarını ayırt eder
     eval_stats = ms_res.best_run.evaluator_stats
     assert eval_stats.verification_search_calls > 0
     assert eval_stats.actual_recursive_search_calls == (
@@ -1052,7 +1052,7 @@ def test_ga_weights_and_results_json_persistence(tmp_path: Path) -> None:
 
 
 def test_ga_end_to_end_pipeline_and_saved_weights_in_search(tmp_path: Path) -> None:
-    # Dedicated small integration dataset (separate from final experiment datasets)
+    # Özel küçük entegrasyon veri seti (nihai deney veri setlerinden ayrı)
     ds = generate_dataset(train_size=3, val_size=3, test_size=3, dataset_seed=707)
     cfg = GAConfig(
         population_size=4,
@@ -1071,14 +1071,14 @@ def test_ga_end_to_end_pipeline_and_saved_weights_in_search(tmp_path: Path) -> N
     assert isinstance(loaded_weights, MoveOrderingWeights)
     assert loaded_weights == ms_res.selected_weights
 
-    # Evaluate loaded weights on the independent test split with strict verification
+    # Yüklenen ağırlıkları bağımsız test bölünmesi üzerinde katı doğrulamayla değerlendir
     test_chrom = Chromosome.from_weights(loaded_weights)
     test_eval = FitnessEvaluator(reference_algorithm="minimax", verify_best_move=True).evaluate(
         test_chrom, ds.test, depth=3
     )
     assert test_eval.verified_best_move is True
 
-    # Direct integration check against Game Engine & Minimax/Alpha-Beta across all phases
+    # Tüm fazlar boyunca Oyun Motoru ve Minimax/Alpha-Beta ile doğrudan entegrasyon kontrolü
     orderer = create_weighted_orderer(loaded_weights)
     for pos in ds.test:
         game_mm = pos.to_game()
@@ -1104,7 +1104,7 @@ def test_best_so_far_survives_generation_regression_without_elitism(
     ds = generate_dataset(train_size=2, val_size=0, test_size=0, dataset_seed=708)
     orig_eval = FitnessEvaluator.evaluate
 
-    # Deterministic synthetic trajectory: Gen 1 peaks at -10.0, Gen 2 regresses to -80.0
+    # Deterministik sentetik yörünge: Nesil 1 -10.0 ile zirve yapar, Nesil 2 -80.0'a geriler
     call_counter = 0
 
     def regressive_eval(
@@ -1118,13 +1118,13 @@ def test_best_so_far_survives_generation_regression_without_elitism(
         idx = call_counter
         call_counter += 1
         if idx < 3:
-            mean_exp = 50.0  # Gen 0
+            mean_exp = 50.0  # Nesil 0
         elif idx == 4:
-            mean_exp = 10.0  # Gen 1 winner
+            mean_exp = 10.0  # Nesil 1 kazananı
         elif idx < 6:
-            mean_exp = 60.0  # Gen 1 others
+            mean_exp = 60.0  # Nesil 1 diğerleri
         else:
-            mean_exp = 80.0  # Gen 2 regression
+            mean_exp = 80.0  # Nesil 2 gerilemesi
         return FitnessEvaluation(
             chromosome=chromosome,
             fitness=-mean_exp,
@@ -1157,7 +1157,7 @@ def test_best_so_far_survives_generation_regression_without_elitism(
     assert res_no_elite.best_train_evaluation.fitness == -10.0
     assert res_no_elite.best_chromosome == res_no_elite.history[1].best_chromosome
 
-    # Restore real evaluate and verify elitism=1 prevents regression on real evaluations
+    # Gerçek evaluate metodunu geri yükle ve elitism=1'in gerçek değerlendirmelerde gerilemeyi önlediğini doğrula
     monkeypatch.setattr(FitnessEvaluator, "evaluate", orig_eval)
     cfg_elite = GAConfig(
         population_size=3,
@@ -1188,7 +1188,7 @@ def test_multi_seed_selects_by_validation_even_when_train_is_opposite(
         assert split != "test"
         run_idx = evaluator_run_id.setdefault(self, len(evaluator_run_id))
 
-        # Run 0 (seed=11) wins on train (-5 vs -30), Run 1 (seed=22) wins on validation (-10 vs -90)
+        # Çalıştırma 0 (seed=11) train'de kazanır (-5 vs -30), Çalıştırma 1 (seed=22) validation'da kazanır (-10 vs -90)
         if chromosome.to_weights() == DEFAULT_WEIGHTS:
             mean_exp = 100.0
         elif split == "train":
@@ -1233,6 +1233,7 @@ def test_multi_seed_selects_by_validation_even_when_train_is_opposite(
 
 
 def test_ga_module_ast_isolation() -> None:
+    # AST denetimi: src/ga modüllerinin yasaklı paketleri içe aktarmadığını ve _board özniteliğine erişmediğini doğrular
     forbidden = {"experiments", "ui", "pytest"}
     ga_dir = Path("src/ga")
     py_files = list(ga_dir.glob("*.py"))
@@ -1259,7 +1260,7 @@ def test_ga_module_ast_isolation() -> None:
 def test_ga_remaining_edge_cases_and_json_corruption(tmp_path: Path) -> None:
     ds = generate_dataset(train_size=2, val_size=2, test_size=2, dataset_seed=710)
 
-    # Minimal boundary run: population_size=1, generations=1, tournament_size=1
+    # Minimum sınır çalıştırması: population_size=1, generations=1, tournament_size=1
     min_cfg = GAConfig(
         population_size=1,
         generations=1,
@@ -1271,13 +1272,13 @@ def test_ga_remaining_edge_cases_and_json_corruption(tmp_path: Path) -> None:
     assert len(min_res.history) == 2
     assert min_res.best_weights == DEFAULT_WEIGHTS
 
-    # run_multi_seed_ga invalid seeds
+    # run_multi_seed_ga için geçersiz seed değerleri
     with pytest.raises(ValueError):
         run_multi_seed_ga(min_cfg, seeds=[], train_positions=ds.train, val_positions=ds.validation)
     with pytest.raises(ValueError):
         run_multi_seed_ga(min_cfg, seeds=[True, 42], train_positions=ds.train, val_positions=ds.validation)
 
-    # load_weights JSON corruption checks
+    # load_weights JSON bozulma kontrolleri
     bad_w1 = tmp_path / "missing_vec.json"
     bad_w1.write_text(json.dumps({"other": 1}), encoding="utf-8")
     with pytest.raises(ValueError):
@@ -1288,7 +1289,7 @@ def test_ga_remaining_edge_cases_and_json_corruption(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         load_weights(bad_w2)
 
-    # load_dataset metadata & duplicate ID corruption checks
+    # load_dataset metadata ve yinelenen ID bozulma kontrolleri
     ds_path = tmp_path / "ds.json"
     save_dataset(ds, ds_path)
 
@@ -1313,7 +1314,7 @@ def test_ga_remaining_edge_cases_and_json_corruption(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         load_dataset(p_bad_dup)
 
-    # FitnessEvaluator.clear_cache() forces re-evaluation while keeping cumulative stats
+    # FitnessEvaluator.clear_cache() kümülatif istatistikleri korurken yeniden değerlendirmeye zorlar
     evaluator = FitnessEvaluator(reference_algorithm="minimax")
     chrom = Chromosome.from_weights(DEFAULT_WEIGHTS)
     evaluator.evaluate(chrom, ds.train, depth=2)
@@ -1337,13 +1338,13 @@ def test_pilot_tactical_diversity_and_test_split_isolation(tmp_path: Path) -> No
     assert has_full_tactical_and_phase_coverage(ds) is True
     ds.verify_no_leakage()
 
-    # Pilot helpers must reject test split positions
+    # Pilot yardımcıları test bölünmesi pozisyonlarını reddetmelidir
     with pytest.raises(ValueError, match="test"):
         measure_single_eval_cost(ds.test, depths=(2,))
     with pytest.raises(ValueError, match="test"):
         run_timing_pilot_at_depth(ds.train, ds.test, depth=2, population_size=3, generations=1)
 
-    # Single eval cost uses median timing and reports metrics
+    # Tekil değerlendirme maliyeti medyan zamanlamayı kullanır ve metrikleri raporlar
     costs = measure_single_eval_cost(ds.train[:3], depths=(2, 3), timing_repeats=3)
     assert len(costs) == 2
     assert costs[0]["depth"] == 2
@@ -1351,7 +1352,7 @@ def test_pilot_tactical_diversity_and_test_split_isolation(tmp_path: Path) -> No
     assert costs[0]["timing_repeats"] == 3
     assert costs[0]["median_total_time_sec"] >= 0.0
 
-    # End-to-end Step 8.A runner writes external artifacts cleanly
+    # Uçtan uca Adım 8.A çalıştırıcısı harici yapay olguları temiz biçimde yazar
     out_dir = tmp_path / "ga_pilot_results"
     report = run_step_8a_pilot(
         output_dir=out_dir,
@@ -1415,7 +1416,7 @@ def test_step_8c_final_eval_demo_replay_and_plots(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    # Synthetic mini demo log matching demo_play format
+    # demo_play biçimine uyan sentetik mini demo günlüğü
     demo_game = ConnectFourGame()
     demo_game.make_move(3)
     res_def = alphabeta_search(demo_game.clone(), depth=2, move_orderer=create_weighted_orderer(DEFAULT_WEIGHTS))
@@ -1468,7 +1469,7 @@ def test_step_8c_final_eval_demo_replay_and_plots(tmp_path: Path) -> None:
 
 
 def test_stage_8d_multi_depth_visited_tiebreak_mixed_dataset_and_fair_timing(tmp_path: Path) -> None:
-    # 1. Mixed-policy dataset with excluded keys prevents cross-dataset leakage
+    # 1. Dışlanan anahtarlı karma-politika veri seti, veri setleri arası sızıntıyı önler
     prior_ds = generate_dataset(train_size=3, val_size=3, test_size=3, dataset_seed=720)
     prior_path = tmp_path / "prior.json"
     save_dataset(prior_ds, prior_path)
@@ -1485,7 +1486,7 @@ def test_stage_8d_multi_depth_visited_tiebreak_mixed_dataset_and_fair_timing(tmp
     new_ds.verify_no_leakage()
     assert extract_canonical_keys_from_dataset(new_ds).isdisjoint(prior_keys)
 
-    # 2. Visited Nodes secondary tie-breaker breaks exact ties in tournament_selection
+    # 2. Ziyaret edilen düğüm (Visited Nodes) ikincil eşitlik bozucusu tournament_selection içindeki tam eşitlikleri çözer
     pop = initialize_population(population_size=3, rng=random.Random(10))
     tied_primary = [-20.0, -20.0, -20.0]
     secondary_visited = [-80.0, -50.0, -90.0]
@@ -1494,7 +1495,7 @@ def test_stage_8d_multi_depth_visited_tiebreak_mixed_dataset_and_fair_timing(tmp
     )
     assert winner == pop[1]
 
-    # 3. Normalized Multi-Depth Fitness: DEFAULT_WEIGHTS scores exactly -1.0
+    # 3. Normalize Çok-Derinlikli Fitness: DEFAULT_WEIGHTS tam olarak -1.0 puan alır
     evaluator = FitnessEvaluator(reference_algorithm="minimax", verify_best_move=True)
     def_chrom = Chromosome.from_weights(DEFAULT_WEIGHTS)
     md_ev = evaluator.evaluate_multi_depth(def_chrom, new_ds.train[:3], depths=(2, 3))
@@ -1503,7 +1504,7 @@ def test_stage_8d_multi_depth_visited_tiebreak_mixed_dataset_and_fair_timing(tmp
     assert md_ev.fitness == pytest.approx(-1.0)
     assert md_ev.secondary_fitness == pytest.approx(-1.0)
 
-    # 4. Multi-depth GA + visited tiebreak + full history saving + interleaved timing
+    # 4. Çok-derinlikli GA + ziyaret edilen düğüm eşitlik bozucu + tam geçmiş kaydı + dönüşümlü zamanlama
     cfg = GAConfig(
         population_size=4,
         generations=2,
@@ -1534,7 +1535,7 @@ def test_stage_8d_multi_depth_visited_tiebreak_mixed_dataset_and_fair_timing(tmp
 
 
 def test_stage_8d_three_way_evaluation_and_plots(tmp_path: Path) -> None:
-    """Verify Stage 8.D Step 3 three-way fair comparison and plotting helpers."""
+    """Aşama 8.D Adım 3 üç yönlü adil karşılaştırma ve grafik yardımcılarını doğrular."""
     from src.ga import evaluate_three_way_comparison_on_positions, generate_stage_8d_plots
 
     ds = generate_dataset(

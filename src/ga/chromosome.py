@@ -1,4 +1,4 @@
-"""Chromosome representation, gene-specific bounds, and hybrid initialization."""
+"""Kromozom temsili, gene özgü sınırlar ve hibrit popülasyon başlatma."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ GENE_NAMES: Final[tuple[str, ...]] = (
 
 
 def _validate_finite_number(value: object, label: str = "value") -> float:
-    """Validate an int/float (excluding bool, NaN, and Inf) before converting to float."""
+    """float'a dönüştürmeden önce int/float değerini doğrular (bool, NaN ve Inf hariç)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{label} must be a real int or float (bool is not allowed), got {value!r}.")
     if not math.isfinite(value):
@@ -31,7 +31,7 @@ def _validate_finite_number(value: object, label: str = "value") -> float:
 
 
 def _validate_positive_int(value: object, label: str = "value") -> int:
-    """Validate a strict positive integer >= 1 (excluding bool)."""
+    """bool hariç, >= 1 olan katı pozitif tam sayıyı doğrular."""
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ValueError(f"{label} must be a positive integer >= 1, got {value!r}.")
     return value
@@ -45,7 +45,7 @@ def _validate_rng(rng: object) -> random.Random:
 
 @dataclass(frozen=True)
 class GeneBound:
-    """Inclusive numeric bounds [lower, upper] for a single chromosome gene."""
+    """Tek bir kromozom geni için kapsayıcı sayısal sınırlar [lower, upper]."""
 
     name: str
     lower: float
@@ -78,6 +78,7 @@ class GeneBound:
         return num
 
 
+# w_gift_penalty ceza ağırlığı olduğu için [-5000, 0] aralığında negatif tanımlanır
 DEFAULT_GENE_BOUNDS: Final[tuple[GeneBound, ...]] = (
     GeneBound("w_win", 0.0, 20_000.0),
     GeneBound("w_block", 0.0, 15_000.0),
@@ -90,7 +91,7 @@ DEFAULT_GENE_BOUNDS: Final[tuple[GeneBound, ...]] = (
 
 
 def build_gene_bounds(ranges: Sequence[tuple[float, float]]) -> tuple[GeneBound, ...]:
-    """Build validated GeneBound tuple from 7 (lower, upper) pairs."""
+    """7 adet (lower, upper) çiftinden doğrulanmış GeneBound demeti oluşturur."""
     if isinstance(ranges, (str, bytes)) or not isinstance(ranges, Sequence):
         raise ValueError("ranges must be a sequence of 7 (lower, upper) pairs.")
     if len(ranges) != VECTOR_LENGTH:
@@ -105,7 +106,7 @@ def build_gene_bounds(ranges: Sequence[tuple[float, float]]) -> tuple[GeneBound,
 
 
 def validate_bounds(bounds: object) -> tuple[GeneBound, ...]:
-    """Validate that bounds is a sequence of exactly VECTOR_LENGTH GeneBound objects."""
+    """bounds'un tam olarak VECTOR_LENGTH adet GeneBound nesnesinden oluşan bir dizi olduğunu doğrular."""
     if isinstance(bounds, (str, bytes)) or not isinstance(bounds, Sequence):
         raise ValueError(f"bounds must be a sequence of {VECTOR_LENGTH} GeneBound items.")
     if len(bounds) != VECTOR_LENGTH:
@@ -123,7 +124,7 @@ def clamp_genes(
     values: Sequence[float],
     bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
 ) -> tuple[float, ...]:
-    """Validate and clamp a 7-gene vector into the provided gene-specific bounds."""
+    """7 genlik vektörü doğrular ve verilen gene özgü sınırlara kırpar (clamp)."""
     valid_bounds = validate_bounds(bounds)
     if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
         raise ValueError(f"Gene vector must be a sequence of {VECTOR_LENGTH} numbers.")
@@ -135,7 +136,7 @@ def clamp_genes(
 
 @dataclass(frozen=True)
 class Chromosome:
-    """Immutable 7-gene real-coded chromosome for Move Ordering weights."""
+    """Hamle Sıralama (Move Ordering) ağırlıkları için değişmez 7 genli gerçek kodlu kromozom."""
 
     genes: tuple[float, ...]
     bounds: tuple[GeneBound, ...] = field(default=DEFAULT_GENE_BOUNDS, repr=False, compare=False)
@@ -172,7 +173,7 @@ class Chromosome:
         values: Sequence[float],
         bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
     ) -> Chromosome:
-        """Create a Chromosome after validating values against bounds."""
+        """Değerleri sınırlara göre doğruladıktan sonra bir Chromosome oluşturur."""
         valid_bounds = validate_bounds(bounds)
         if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
             raise ValueError(f"Gene vector must be a sequence of {VECTOR_LENGTH} numbers.")
@@ -184,17 +185,17 @@ class Chromosome:
         weights: MoveOrderingWeights,
         bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
     ) -> Chromosome:
-        """Convert MoveOrderingWeights into a validated Chromosome without altering values."""
+        """MoveOrderingWeights nesnesini değerleri değiştirmeden doğrulanmış bir Chromosome'a dönüştürür."""
         if not isinstance(weights, MoveOrderingWeights):
             raise ValueError(f"weights must be MoveOrderingWeights, got {type(weights).__name__}.")
         return cls.from_vector(weights.to_vector(), bounds=bounds)
 
     def to_weights(self) -> MoveOrderingWeights:
-        """Convert this chromosome into MoveOrderingWeights for SearchEngine."""
+        """Bu kromozomu SearchEngine için MoveOrderingWeights nesnesine dönüştürür."""
         return MoveOrderingWeights.from_vector(self.genes)
 
     def to_vector(self) -> tuple[float, ...]:
-        """Return the exact 7-float gene tuple (suitable as an exact cache key)."""
+        """Tam 7-float gen demetini döndürür (birebir önbellek anahtarı olarak uygundur)."""
         return self.genes
 
 
@@ -202,7 +203,7 @@ def create_random_chromosome(
     rng: random.Random,
     bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
 ) -> Chromosome:
-    """Sample a chromosome uniformly within each gene's bounds."""
+    """Her genin kendi sınırları içinde tekdüze (uniform) örnekleme yaparak bir kromozom üretir."""
     valid_rng = _validate_rng(rng)
     valid_bounds = validate_bounds(bounds)
     genes = tuple(valid_rng.uniform(bound.lower, bound.upper) for bound in valid_bounds)
@@ -215,7 +216,7 @@ def create_perturbed_chromosome(
     bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
     perturbation_scale: float = 0.15,
 ) -> Chromosome:
-    """Create a chromosome by applying per-gene Gaussian perturbation around base_weights."""
+    """base_weights etrafında gen bazlı Gauss pertürbasyonu uygulayarak bir kromozom oluşturur."""
     if not isinstance(base_weights, MoveOrderingWeights):
         raise ValueError(f"base_weights must be MoveOrderingWeights, got {type(base_weights).__name__}.")
     valid_rng = _validate_rng(rng)
@@ -227,6 +228,7 @@ def create_perturbed_chromosome(
     base_vec = base_weights.to_vector()
     perturbed: list[float] = []
     for idx, bound in enumerate(valid_bounds):
+        # Standart sapma her genin kendi aralık genişliğine göre ölçeklenir
         sigma = valid_scale * bound.span
         candidate = base_vec[idx] if sigma == 0.0 else base_vec[idx] + valid_rng.gauss(0.0, sigma)
         perturbed.append(bound.clamp(candidate))
@@ -242,7 +244,7 @@ def initialize_population(
     perturbation_scale: float = 0.15,
     base_weights: MoveOrderingWeights = DEFAULT_WEIGHTS,
 ) -> list[Chromosome]:
-    """Build a hybrid initial population: exact base_weights, derived perturbations, and random chromosomes."""
+    """Hibrit başlangıç popülasyonu oluşturur: birebir base_weights, türetilmiş pertürbasyonlar ve rastgele kromozomlar."""
     valid_size = _validate_positive_int(population_size, "population_size")
     valid_rng = _validate_rng(rng)
     valid_bounds = validate_bounds(bounds)
@@ -255,6 +257,7 @@ def initialize_population(
     if valid_scale < 0.0:
         raise ValueError(f"perturbation_scale must be >= 0.0, got {valid_scale}.")
 
+    # İlk birey her zaman temel ağırlıkları (base_weights) korur; kalanlar türetilmiş ve rastgele olarak paylaştırılır
     base_chromosome = Chromosome.from_weights(base_weights, bounds=valid_bounds)
     population: list[Chromosome] = [base_chromosome]
 

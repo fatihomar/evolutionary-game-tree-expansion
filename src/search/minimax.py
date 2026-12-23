@@ -21,14 +21,14 @@ def _minimax(
     root_player: int,
     counters: list[int],
 ) -> int:
-    counters[0] += 1  # visited_nodes
+    counters[0] += 1  # ziyaret edilen düğümler
 
     if game.is_terminal():
-        counters[1] += 1  # evaluated_nodes
+        counters[1] += 1  # değerlendirilen düğümler
         return evaluate_terminal(game, root_player, remaining_depth)
 
     if remaining_depth == 0:
-        counters[1] += 1  # evaluated_nodes
+        counters[1] += 1  # değerlendirilen düğümler
         return evaluate_board(game, root_player)
 
     legal_moves = game.get_legal_moves()
@@ -77,7 +77,7 @@ def minimax_search(game: ConnectFourGame, depth: int) -> SearchResult:
         )
         return SearchResult(best_move=None, best_score=terminal_score, stats=stats)
 
-    # counters = [visited_nodes, evaluated_nodes]; kök düğüm ziyaret edildi
+    # sayaçlar = [ziyaret edilen, değerlendirilen]; kök düğüm ziyaret edildi
     counters = [1, 0]
     best_move: int | None = None
     best_score: int | None = None

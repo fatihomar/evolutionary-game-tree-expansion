@@ -1,4 +1,4 @@
-"""Unit tests for Step 9 cumulative time-budget achievable depth experiment."""
+"""Adım 9 kümülatif zaman bütçesi erişilebilir derinlik deneyi için birim testleri."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def test_tiny_budget_records_depth_zero_and_positive_overshoot() -> None:
     game = ConnectFourGame()
     board_before = game.get_board_copy()
 
-    # Impossibly tiny budget (0.0001 ms) guarantees depth 1 exceeds budget -> achieved_depth == 0
+    # İmkansız derecede küçük bütçe (0.0001 ms) derinlik 1'in bütçeyi aşmasını garantiler -> achieved_depth == 0
     row = measure_achievable_depth_single(
         game,
         algorithm="minimax",
@@ -43,10 +43,10 @@ def test_tiny_budget_records_depth_zero_and_positive_overshoot() -> None:
 def test_depth_cap_respects_remaining_cells_and_never_exceeds_cap() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     dev_set = load_position_set(repo_root / "results" / "datasets" / "dev_positions_6.json")
-    pos = dev_set.positions[2]  # late position
+    pos = dev_set.positions[2]  # geç oyun (late) pozisyonu
     game = pos.to_game()
 
-    # Generous budget with small cap=2 -> stops cleanly at depth 2 with zero overshoot
+    # Geniş bütçe ve küçük üst sınır (cap=2) -> sıfır taşmayla derinlik 2'de temiz biçimde durur
     row = measure_achievable_depth_single(
         game,
         algorithm="ga_frozen",
@@ -79,7 +79,7 @@ def test_depth_budget_experiment_writes_valid_csv_and_refuses_overwrite(tmp_path
         mode="smoke",
         max_positions=2,
     )
-    # 2 positions * 7 runners * 2 repeats = 28 rows
+    # 2 pozisyon * 7 çalıştırıcı * 2 tekrar = 28 satır
     assert meta["status"] == "COMPLETED"
     assert meta["verification"]["actual_raw_rows"] == 28
     assert meta["verification"]["unique_keys_verified"] is True

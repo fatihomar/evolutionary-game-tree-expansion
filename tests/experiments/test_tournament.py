@@ -1,4 +1,4 @@
-"""Unit tests for Step 10 fair swapped-role tournament."""
+"""Adım 10 adil değişimli-rol turnuvası için birim testleri."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def test_generate_tournament_openings_are_legal_unique_and_cover_all_columns() -
 
 
 def test_tournament_swapped_pair_is_reproducible_and_refuses_overwrite(tmp_path: Path) -> None:
-    # First test a single swapped pair (1 opening x 2 roles = 2 games) against handcrafted + random_ordering
+    # Önce handcrafted + random_ordering karşısında tek bir değişimli çift (1 açılış x 2 rol = 2 oyun) test edilir
     meta1 = run_tournament_experiment(
         output_dir=tmp_path,
         opponents=("handcrafted", "random_ordering"),
@@ -58,7 +58,7 @@ def test_tournament_swapped_pair_is_reproducible_and_refuses_overwrite(tmp_path:
     )
 
     assert meta1["status"] == "COMPLETED"
-    assert meta1["verification"]["actual_games"] == 4  # 1 opening * 2 roles * 2 opponents
+    assert meta1["verification"]["actual_games"] == 4  # 1 açılış * 2 rol * 2 rakip
     assert meta1["verification"]["unique_keys_verified"] is True
 
     with (tmp_path / "pair_a" / "tournament_games.csv").open(encoding="utf-8") as f:
@@ -69,12 +69,12 @@ def test_tournament_swapped_pair_is_reproducible_and_refuses_overwrite(tmp_path:
     assert len(rows1) == 4
     assert tuple(rows1[0].keys()) == TOURNAMENT_GAME_FIELDNAMES
 
-    # Exact deterministic outcomes (winner, is_draw, ga_outcome, plies, expanded nodes)
+    # Birebir deterministik sonuçlar (winner, is_draw, ga_outcome, plies, expanded nodes)
     for r1, r2 in zip(rows1, rows2):
         for col in ("opening_id", "opponent", "ga_player", "winner", "is_draw", "ga_outcome", "ga_points", "total_plies", "ga_total_expanded", "opponent_total_expanded"):
             assert r1[col] == r2[col]
 
-    # Check both swapped roles appear for each opponent
+    # Her rakip için her iki değişimli rolün de yer aldığını kontrol et
     for opp in ("handcrafted", "random_ordering"):
         opp_rows = [r for r in rows1 if r["opponent"] == opp]
         assert {int(r["ga_player"]) for r in opp_rows} == {1, 2}

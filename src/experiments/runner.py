@@ -1,9 +1,9 @@
-"""Unified single-configuration benchmark runner for EvoSearch AI (Stage 9).
+"""EvoSearch AI için birleşik tek-yapılandırma kıyaslama çalıştırıcısı (Aşama 9).
 
-Wraps the public APIs of ``src.game``, ``src.search``, and ``src.ga`` without
-modifying any teammate module. All preparation (weight loading, orderer setup,
-``game.clone()``) and post-search metric extraction occur strictly outside the
-search timer (``SearchStats.elapsed_time``).
+Takım arkadaşlarının hiçbir modülünü değiştirmeden ``src.game``, ``src.search`` ve
+``src.ga`` genel API'lerini sarmalar. Tüm hazırlık işlemleri (ağırlık yükleme,
+sıralayıcı kurulumu, ``game.clone()``) ve arama sonrası metrik çıkarımı kesin
+olarak arama zamanlayıcısının (``SearchStats.elapsed_time``) dışında yürütülür.
 """
 
 from __future__ import annotations
@@ -177,7 +177,7 @@ def load_frozen_ga_weights(
     *,
     verify_documented_d2_seed101: bool = True,
 ) -> MoveOrderingWeights:
-    """Load the frozen 7-weight GA vector via src.ga.load_weights without default fallbacks."""
+    """Varsayılan yedeklere düşmeden src.ga.load_weights aracılığıyla dondurulmuş 7 ağırlıklı GA vektörünü yükler."""
     path = Path(weights_path) if weights_path is not None else _default_repo_root() / FROZEN_GA_WEIGHTS_RELPATH
     weights = load_weights(path)
     vec = weights.to_vector()
@@ -191,7 +191,7 @@ def load_frozen_ga_weights(
 
 
 def derive_position_ordering_seed(ordering_seed: int, position_id: str, depth: int) -> int:
-    """Deterministically derive an independent per-(position, depth) RNG seed."""
+    """Her (pozisyon, derinlik) çifti için deterministik olarak bağımsız bir RNG tohumu türetir."""
     valid_seed = _validate_strict_int(ordering_seed, "ordering_seed")
     valid_depth = _validate_positive_int(depth, "depth")
     digest = hashlib.sha256(f"{valid_seed}:{position_id}:{valid_depth}".encode("utf-8")).digest()
@@ -199,7 +199,7 @@ def derive_position_ordering_seed(ordering_seed: int, position_id: str, depth: i
 
 
 def make_seeded_random_orderer(rng_seed: int) -> MoveOrderer:
-    """Create a MoveOrderer using a local random.Random instance to shuffle a copy of legal moves."""
+    """Geçerli hamlelerin bir kopyasını karıştırmak için yerel random.Random örneği kullanan bir MoveOrderer oluşturur."""
     valid_seed = _validate_strict_int(rng_seed, "rng_seed")
     rng = random.Random(valid_seed)
 
@@ -213,11 +213,11 @@ def make_seeded_random_orderer(rng_seed: int) -> MoveOrderer:
 
 
 def compute_expanded_nodes(stats: SearchStats) -> int:
-    """Compute internal expanded nodes: visited_nodes - evaluated_nodes.
+    """Genişletilen iç düğüm sayısını hesaplar: visited_nodes - evaluated_nodes.
 
-    In both src/search/minimax.py and src/search/alphabeta.py, every visited node
-    either terminates/hits depth==0 (incrementing evaluated_nodes) or expands its
-    legal children. Therefore expanded_nodes = visited_nodes - evaluated_nodes >= 0.
+    Hem src/search/minimax.py hem de src/search/alphabeta.py içinde ziyaret edilen
+    her düğüm ya sonlanır/depth==0'a ulaşır (evaluated_nodes artar) ya da geçerli
+    çocuklarını genişletir. Bu nedenle expanded_nodes = visited_nodes - evaluated_nodes >= 0 olur.
     """
     expanded = stats.visited_nodes - stats.evaluated_nodes
     if expanded < 0:
@@ -230,7 +230,7 @@ def compute_expanded_nodes(stats: SearchStats) -> int:
 
 @dataclass(frozen=True)
 class ExperimentRow:
-    """Single search execution measurement row with strict seed separation."""
+    """Kesin tohum ayrımıyla tek bir arama yürütmesi ölçüm satırı."""
 
     run_id: str
     position_id: str
@@ -272,7 +272,7 @@ class ExperimentRow:
 
 @dataclass(frozen=True)
 class SingleRunOutcome:
-    """Full outcome combining the structured ExperimentRow and original SearchResult."""
+    """Yapılandırılmış ExperimentRow ile özgün SearchResult nesnesini birleştiren tam sonuç."""
 
     row: ExperimentRow
     search_result: SearchResult
@@ -286,7 +286,7 @@ def build_move_orderer(
     ordering_seed: int | None = None,
     ga_weights: MoveOrderingWeights | None = None,
 ) -> MoveOrderer | None:
-    """Construct the MoveOrderer for an algorithm strictly outside search timing."""
+    """Bir algoritma için MoveOrderer nesnesini kesinlikle arama zamanlaması dışında oluşturur."""
     if algorithm == "minimax":
         return None
     if algorithm == "alphabeta_default":
@@ -320,16 +320,16 @@ def run_single_configuration(
     ga_weights: MoveOrderingWeights | None = None,
     precomputed_orderer: MoveOrderer | None = None,
 ) -> SingleRunOutcome:
-    """Run one search configuration on ``game.clone()`` and collect standardized metrics.
+    """Tek bir arama yapılandırmasını ``game.clone()`` üzerinde çalıştırır ve standart metrikleri toplar.
 
-    Notes on timing and seed semantics:
-    - ``game.clone()``, weight loading, orderer creation, and post-checks happen
-      OUTSIDE search timing.
-    - ``SearchStats.elapsed_time`` (in seconds) already includes move-ordering time
-      inside ``alphabeta_search``; it is converted to milliseconds exactly once.
-    - Deterministic non-GA methods never receive synthetic seeds (all seed fields
-      remain ``None``). ``ordering_seed`` is used strictly for ``random_ordering``;
-      ``training_seed`` is used strictly for GA configurations.
+    Zamanlama ve tohum semantiği notları:
+    - ``game.clone()``, ağırlık yükleme, sıralayıcı oluşturma ve sonradan yapılan
+      kontroller arama zamanlamasının DIŞINDA gerçekleşir.
+    - ``SearchStats.elapsed_time`` (saniye cinsinden) ``alphabeta_search`` içindeki
+      hamle sıralama süresini zaten kapsar; tam olarak bir kez milisaniyeye çevrilir.
+    - Deterministik ve GA-dışı yöntemler asla yapay tohum almaz (tüm tohum alanları
+      ``None`` kalır). ``ordering_seed`` yalnızca ``random_ordering`` için;
+      ``training_seed`` ise yalnızca GA yapılandırmaları için kullanılır.
     """
     if not isinstance(game, ConnectFourGame):
         raise TypeError(f"game must be ConnectFourGame, got {type(game).__name__}.")
@@ -345,6 +345,7 @@ def run_single_configuration(
     valid_depth = _validate_positive_int(depth, "depth")
     valid_repeat = _validate_positive_int(repeat, "repeat")
 
+    # Tohum ayrımı kuralı: rastgele sıralama için ordering_seed, GA için training_seed zorunludur
     resolved_ordering_seed: int | None = None
     resolved_training_seed: int | None = None
     resolved_seed: int | None = None
@@ -371,7 +372,7 @@ def run_single_configuration(
         if training_seed is not None:
             raise ValueError(f"{algorithm} is not a trained GA method and must not receive training_seed.")
 
-    # Prepare orderer and clone strictly outside search timing
+    # Sıralayıcıyı ve oyun kopyasını kesinlikle arama zamanlamasının dışında hazırla
     if algorithm == "random_ordering":
         if precomputed_orderer is not None:
             raise ValueError("Do not pass precomputed_orderer for random_ordering; each run seeds a fresh RNG.")
@@ -393,13 +394,13 @@ def run_single_configuration(
 
     cloned_game = game.clone()
 
-    # Execute search (elapsed_time in SearchStats is in seconds and includes ordering cost)
+    # Aramayı çalıştır (SearchStats.elapsed_time saniye cinsindendir ve sıralama maliyetini içerir)
     if algorithm == "minimax":
         result = minimax_search(cloned_game, depth=valid_depth)
     else:
         result = alphabeta_search(cloned_game, depth=valid_depth, move_orderer=orderer)
 
-    # Extract metrics outside search timing; convert seconds -> milliseconds once
+    # Metrikleri arama zamanlaması dışında çıkar; saniyeden milisaniyeye yalnızca bir kez çevir
     stats: SearchStats = result.stats
     expanded_nodes = compute_expanded_nodes(stats)
     elapsed_ms = stats.elapsed_time * 1000.0
@@ -437,7 +438,7 @@ def run_single_position_spec(
     ga_weights: MoveOrderingWeights | None = None,
     precomputed_orderer: MoveOrderer | None = None,
 ) -> SingleRunOutcome:
-    """Convenience wrapper executing run_single_configuration on a BenchmarkPosition."""
+    """Bir BenchmarkPosition üzerinde run_single_configuration çalıştıran kolaylık sarmalayıcısı."""
     if not isinstance(position, BenchmarkPosition):
         raise TypeError(f"position must be BenchmarkPosition, got {type(position).__name__}.")
     game = position.to_game()
@@ -457,12 +458,12 @@ def run_single_position_spec(
 
 
 class EquivalenceViolationError(RuntimeError):
-    """Raised when a search outcome violates Minimax value equivalence or move optimality."""
+    """Bir arama sonucu Minimax değer denkliğini veya hamle optimalliğini ihlal ettiğinde fırlatılır."""
 
 
 @dataclass(frozen=True)
 class ComparisonVerification:
-    """Independent verification of value equivalence and chosen-move optimality vs Minimax."""
+    """Minimax'a karşı değer denkliğinin ve seçilen hamle optimalliğinin bağımsız doğrulaması."""
 
     position_id: str
     algorithm: str
@@ -488,13 +489,13 @@ def _alphabeta_fixed_root_perspective(
     is_maximizing: bool,
     root_player: int,
 ) -> int:
-    """Fail-Soft Alpha-Beta keeping ``root_player`` fixed across turns.
+    """Turlar boyunca ``root_player`` perspektifini sabit tutan Fail-Soft Alpha-Beta.
 
-    Mirrors the fixed-root perspective logic established in ``src/ga/fitness.py``
-    using only public ``src.search`` APIs. Necessary because ``evaluate_board``
-    is intentionally asymmetric (``THREE_WEIGHT=10`` vs ``OPP_THREE_WEIGHT=12``),
-    so calling ``minimax_search(child, depth - 1)`` directly from the opponent's
-    perspective does NOT negate cleanly to the root player's score.
+    Yalnızca genel ``src.search`` API'lerini kullanarak ``src/ga/fitness.py`` içinde
+    kurulan sabit-kök perspektifi mantığını yansıtır. ``evaluate_board`` kasıtlı
+    olarak asimetrik olduğundan (``THREE_WEIGHT=10`` vs ``OPP_THREE_WEIGHT=12``),
+    rakip perspektifinden doğrudan ``minimax_search(child, depth - 1)`` çağırmak
+    kök oyuncunun puanına temiz biçimde işaret değiştirerek dönmez.
     """
     if game.is_terminal():
         return evaluate_terminal(game, root_player, remaining_depth)
@@ -547,11 +548,11 @@ def evaluate_move_from_fixed_root(
     depth: int,
     root_player: int | None = None,
 ) -> int:
-    """Evaluate a candidate move from ``root_player``'s fixed perspective at ``depth``.
+    """Bir aday hamleyi ``depth`` derinliğinde ``root_player`` sabit perspektifinden değerlendirir.
 
-    Follows the same depth-adjusted terminal scoring and fixed-root perspective
-    semantics as ``src/ga/fitness.py::_verify_chosen_move_score``, without
-    mutating ``game``.
+    ``game`` nesnesini değiştirmeden ``src/ga/fitness.py::_verify_chosen_move_score``
+    ile aynı derinliğe göre ayarlanmış terminal puanlama ve sabit-kök perspektifi
+    semantiğini izler.
     """
     valid_depth = _validate_positive_int(depth, "depth")
     if game.is_terminal():
@@ -569,6 +570,7 @@ def evaluate_move_from_fixed_root(
     if valid_depth == 1:
         return evaluate_board(child, fixed_root)
 
+    # Derinliğe göre ayarlanmış terminal puanları kapsayacak genişlikte başlangıç alpha-beta sınırı
     bound = WIN_SCORE + valid_depth + 1
     return _alphabeta_fixed_root_perspective(
         child,
@@ -587,16 +589,15 @@ def verify_outcome_against_minimax(
     *,
     raise_on_failure: bool = True,
 ) -> ComparisonVerification:
-    """Verify value equivalence and move optimality outside search timing.
+    """Arama zamanlaması dışında değer denkliğini ve hamle optimalliğini doğrular.
 
-    - Requires ``outcome.row.best_score == minimax_outcome.row.best_score``.
-    - Records ``move_matches_minimax`` independently (ties may legitimately pick
-      a different equally optimal move).
-    - Whenever ``best_move`` differs from Minimax, verifies legality and exact
-      fixed-root optimality matching ``minimax_outcome.row.best_score``.
-    - Raises ``EquivalenceViolationError`` with full diagnostic context on any
-      value mismatch, illegal move, or suboptimal move when ``raise_on_failure``
-      is True.
+    - ``outcome.row.best_score == minimax_outcome.row.best_score`` koşulunu zorunlu tutar.
+    - ``move_matches_minimax`` alanını bağımsız olarak kaydeder (eşitlik durumlarında
+      farklı ama eşit derecede optimal bir hamle meşru olarak seçilebilir).
+    - ``best_move`` Minimax'tan farklı olduğunda hamlenin geçerliliğini ve
+      ``minimax_outcome.row.best_score`` ile eşleşen kesin sabit-kök optimalliğini doğrular.
+    - ``raise_on_failure`` True iken herhangi bir değer uyuşmazlığı, geçersiz hamle veya
+      optimal olmayan hamlede tam tanılama bağlamıyla ``EquivalenceViolationError`` fırlatır.
     """
     row = outcome.row
     ref = minimax_outcome.row
@@ -664,7 +665,7 @@ def verify_outcome_against_minimax(
 
 @dataclass(frozen=True)
 class RunnerSpec:
-    """One concrete runner entry in a balanced benchmark rotation."""
+    """Dengeli kıyaslama rotasyonundaki tek bir somut çalıştırıcı kaydı."""
 
     spec_id: str
     algorithm: str
@@ -680,7 +681,7 @@ def build_runner_specs(
     ga_weights: MoveOrderingWeights | None = None,
     ga_training_seed: int = FROZEN_GA_TRAINING_SEED,
 ) -> list[RunnerSpec]:
-    """Expand algorithms + random ordering seeds into concrete RunnerSpec entries."""
+    """Algoritmaları ve rastgele sıralama tohumlarını somut RunnerSpec kayıtlarına genişletir."""
     specs: list[RunnerSpec] = []
     seen_algos: set[str] = set()
     for algo in algorithms:
@@ -756,7 +757,7 @@ def _package_version(dist_name: str) -> str | None:
 
 
 def _hash_experiments_source_tree(repo_root: Path) -> str:
-    """Compute a deterministic SHA-256 fingerprint over all src/experiments/*.py source files."""
+    """Tüm src/experiments/*.py kaynak dosyaları üzerinden deterministik bir SHA-256 parmak izi hesaplar."""
     exp_dir = repo_root / "src" / "experiments"
     h = hashlib.sha256()
     if exp_dir.exists():
@@ -770,7 +771,7 @@ def _hash_experiments_source_tree(repo_root: Path) -> str:
 
 
 def collect_environment_metadata(repo_root: Path | None = None) -> dict[str, Any]:
-    """Collect reproducible Git, Python, package, and hardware metadata (no secrets)."""
+    """Tekrarlanabilir Git, Python, paket ve donanım üstverilerini toplar (gizli bilgi içermez)."""
     root = repo_root if repo_root is not None else _default_repo_root()
     git_sha = _safe_git_output(root, ("rev-parse", "HEAD"))
     git_branch = _safe_git_output(root, ("rev-parse", "--abbrev-ref", "HEAD"))
@@ -815,9 +816,9 @@ def measure_ordering_overhead_diagnostic(
     depth: int,
     repeats: int,
 ) -> list[dict[str, Any]]:
-    """Measure pure move_orderer wall-clock cost in a separate diagnostic pass (estimate only).
+    """Saf move_orderer gerçek zaman (wall-clock) maliyetini ayrı bir tanılama geçişinde ölçer (yalnızca tahmin).
 
-    Primary timing in raw_runs.csv is NEVER altered by this diagnostic pass.
+    raw_runs.csv içindeki birincil zamanlama bu tanılama geçişiyle ASLA değiştirilmez.
     """
     n = len(positions)
     rows: list[dict[str, Any]] = []
@@ -873,7 +874,7 @@ def measure_ordering_overhead_diagnostic(
                 ord_calls += acc[1]
             return ord_sec, ord_calls
 
-        # Warm-up pass
+        # Isınma (warm-up) geçişi
         _, total_calls = _one_pass()
         pass_ms: list[float] = []
         for _ in range(repeats):
@@ -928,7 +929,7 @@ def run_fixed_depth_experiment(
     overhead_repeats: int | None = None,
     cli_command: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Execute a reproducible fixed-depth benchmark with warm-up, balanced repeats, and CSV/JSON logs."""
+    """Isınma, dengeli tekrarlar ve CSV/JSON günlükleriyle tekrarlanabilir sabit-derinlik kıyaslamasını yürütür."""
     t_overall = time.perf_counter()
     if mode not in ("smoke", "full", "custom"):
         raise ValueError(f"mode must be 'smoke', 'full', or 'custom', got {mode!r}.")
@@ -1052,7 +1053,7 @@ def run_fixed_depth_experiment(
     }
     meta_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
-    # Pre-build games and reusable deterministic orderers strictly outside search timing
+    # Oyunları ve yeniden kullanılabilir deterministik sıralayıcıları kesinlikle arama zamanlaması dışında önceden oluştur
     games = [pos.to_game() for pos in positions]
     static_orderers: dict[str, MoveOrderer | None] = {}
     for spec in specs:
@@ -1072,7 +1073,7 @@ def run_fixed_depth_experiment(
     num_specs = len(specs)
 
     for depth in valid_depths:
-        # 1. Warm-up pass + deterministic capture & Minimax verification (outside timing repeats)
+        # 1. Isınma geçişi + deterministik kayıt ve Minimax doğrulaması (zamanlama tekrarları dışında)
         warmup_by_spec: dict[str, list[SingleRunOutcome]] = {}
         for spec in specs:
             outcomes: list[SingleRunOutcome] = []
@@ -1093,7 +1094,7 @@ def run_fixed_depth_experiment(
                 outcomes.append(out)
             warmup_by_spec[spec.spec_id] = outcomes
 
-        # Reference Minimax outcomes for strict correctness verification
+        # Kesin doğruluk kontrolü için referans Minimax sonuçları
         if has_minimax:
             mm_outcomes = warmup_by_spec["minimax"]
         else:
@@ -1141,9 +1142,10 @@ def run_fixed_depth_experiment(
                     }
                 )
 
-        # 2. Balanced interleaved timing repeats
+        # 2. Dengeli dönüşümlü (interleaved) zamanlama tekrarları
         for rep in range(1, valid_repeats + 1):
             gc.collect()
+            # Her tekrarda algoritma sırasını dairesel kaydırarak sistem yükü/önbellek yanlılığını dengeler
             shift = (rep - 1) % num_specs
             rotated_specs = specs[shift:] + specs[:shift]
             for spec in rotated_specs:
@@ -1162,7 +1164,7 @@ def run_fixed_depth_experiment(
                         ga_weights=spec.ga_weights,
                         precomputed_orderer=static_orderers.get(spec.spec_id),
                     )
-                    # Verify deterministic fields match warm-up exactly
+                    # Deterministik alanların ısınma geçişiyle birebir eşleştiğini doğrula
                     ref_row = ref_warmups[idx].row
                     cur_row = out.row
                     if (
@@ -1179,7 +1181,7 @@ def run_fixed_depth_experiment(
                         )
                     raw_rows.append(cur_row)
 
-        # 3. Optional separate ordering overhead diagnostic pass
+        # 3. İsteğe bağlı ayrı hamle sıralama ek yükü tanılama geçişi
         if measure_overhead:
             overhead_rows.extend(
                 measure_ordering_overhead_diagnostic(
@@ -1192,7 +1194,7 @@ def run_fixed_depth_experiment(
                 )
             )
 
-    # Verify exact row count and composite key uniqueness before writing COMPLETED status
+    # COMPLETED durumunu yazmadan önce kesin satır sayısını ve bileşik anahtar benzersizliğini doğrula
     seen_keys: set[tuple[Any, ...]] = set()
     for row in raw_rows:
         key = (
@@ -1265,11 +1267,11 @@ def run_multiseed_ga_evaluation(
     max_positions: int | None = None,
     cli_command: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Separately evaluate multiple independently trained GA weight vectors on the fixed test set.
+    """Bağımsız olarak eğitilmiş birden fazla GA ağırlık vektörünü sabit test kümesinde ayrı olarak değerlendirir.
 
-    Keeps multi-seed GA training variance analysis completely separated from the
-    primary ``ga_frozen`` benchmark while still verifying every model against
-    Minimax outside search timing.
+    Çoklu-tohum GA eğitim varyans analizini birincil ``ga_frozen`` kıyaslamasından
+    tamamen ayrı tutarken, her modeli arama zamanlaması dışında Minimax'a karşı
+    doğrulamaya devam eder.
     """
     t_overall = time.perf_counter()
     valid_depths = tuple(_validate_positive_int(d, "depth") for d in depths)
@@ -1476,7 +1478,7 @@ def run_multiseed_ga_evaluation(
                         raise EquivalenceViolationError(
                             f"Non-deterministic repeat for {spec.spec_id} at {pos.position_id}, depth={depth}."
                         )
-                    # Tag algorithm as 'ga_trained_seed' to keep multi-seed rows distinct from primary 'ga_frozen'
+                    # Çoklu-tohum satırlarını birincil 'ga_frozen' sonuçlarından ayrı tutmak için algoritmayı 'ga_trained_seed' olarak etiketle
                     raw_rows.append(
                         ExperimentRow(
                             run_id=cur_row.run_id,
@@ -1626,7 +1628,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point for smoke, full fixed-depth, and multi-seed GA benchmarks."""
+    """Duman (smoke), tam sabit-derinlik ve çoklu-tohum GA kıyaslamaları için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     cli_cmd = (
         ["python", "-m", "src.experiments.runner", *list(argv)]

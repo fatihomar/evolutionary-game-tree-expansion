@@ -57,6 +57,7 @@ def evaluate_terminal(game: ConnectFourGame, root_player: int, depth: int) -> in
     if not game.is_terminal():
         raise ValueError("evaluate_terminal yalnızca bitmiş oyun durumlarında çağrılabilir.")
 
+    # Kalan derinlik eklenerek daha hızlı galibiyetler ödüllendirilir, daha geç yenilgiler tercih edilir
     winner = game.get_winner()
     if winner == valid_player:
         return WIN_SCORE + depth
@@ -85,6 +86,7 @@ def _score_window(cells: tuple[int, int, int, int], root_player: int, opponent: 
     if player_count == 2 and empty_count == 2:
         return TWO_WEIGHT
 
+    # Rakibin 3'lü tehdidi kendi 3'lümüzden daha ağır cezalandırılır (savunma önceliği)
     if opponent_count == CONNECT_N:
         return -FOUR_WEIGHT
     if opponent_count == 3 and empty_count == 1:

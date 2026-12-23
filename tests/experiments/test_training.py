@@ -1,4 +1,4 @@
-"""Fast unit tests for Step 7 multi-seed GA training replication module."""
+"""Adım 7 çoklu-seed GA eğitim tekrarlama modülü için hızlı birim testleri."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def test_tiny_training_replication_writes_logs_and_rejects_test_split(tmp_path: 
         elitism_count=1,
     )
 
-    # Rejects test positions explicitly
+    # Test pozisyonlarını açıkça reddeder
     with pytest.raises(ValueError, match="forbidden"):
         run_multi_seed_training_replication(
             output_dir=tmp_path,
@@ -61,7 +61,7 @@ def test_tiny_training_replication_writes_logs_and_rejects_test_split(tmp_path: 
             verbose=False,
         )
 
-    # Runs cleanly on tiny train/val slices and writes CSV + JSON + metadata
+    # Küçük train/val dilimleri üzerinde temiz biçimde çalışır; CSV, JSON ve metadata yazar
     meta = run_multi_seed_training_replication(
         output_dir=tmp_path,
         run_id="tiny_train_ok",
@@ -73,7 +73,7 @@ def test_tiny_training_replication_writes_logs_and_rejects_test_split(tmp_path: 
     )
     assert meta["status"] == "COMPLETED"
     assert meta["training_dataset"]["test_positions_used"] == 0
-    assert meta["verification"]["actual_generation_rows"] == 4  # 2 seeds * (1 + 1) generations
+    assert meta["verification"]["actual_generation_rows"] == 4  # 2 seed * (1 + 1) nesil
     assert meta["verification"]["actual_seed_rows"] == 2
     assert meta["seed_101_reproducibility"] is not None
 
@@ -89,7 +89,7 @@ def test_tiny_training_replication_writes_logs_and_rejects_test_split(tmp_path: 
     assert tuple(sum_rows[0].keys()) == SEED_SUMMARY_FIELDNAMES
     assert set(weights_data["models_by_seed"].keys()) == {"101", "202"}
 
-    # Refuses to overwrite existing run_id
+    # Mevcut run_id üzerine yazmayı reddeder
     with pytest.raises(FileExistsError, match="Refusing to overwrite"):
         run_multi_seed_training_replication(
             output_dir=tmp_path,

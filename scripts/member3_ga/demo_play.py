@@ -1,7 +1,7 @@
-"""Interactive Connect Four Terminal Demo using existing Game Engine & Alpha-Beta.
+"""Mevcut Oyun Motoru ve Alpha-Beta kullanan etkileşimli Connect Four terminal demosu.
 
-This temporary script lives outside the Git repository and imports the existing
-`src.game` and `src.search` modules directly for interactive play and logging.
+Bu geçici betik, etkileşimli oyun ve günlük (log) kaydı için doğrudan mevcut
+`src.game` ve `src.search` modüllerini içe aktarır.
 """
 
 from __future__ import annotations
@@ -58,12 +58,12 @@ class Ansi:
 
 
 def enable_windows_ansi() -> None:
-    """Enable ANSI escape sequences in Windows consoles when available."""
+    """Kullanılabilir olduğunda Windows konsollarında ANSI kaçış dizilerini etkinleştirir."""
     if sys.platform != "win32":
         return
     try:
         kernel32 = ctypes.windll.kernel32
-        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        handle = kernel32.GetStdHandle(-11)  # Standart çıktı tutamacı (STD_OUTPUT_HANDLE)
         mode = ctypes.c_uint32()
         if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
             kernel32.SetConsoleMode(handle, mode.value | 0x0004)
@@ -116,6 +116,7 @@ def render_board(game: ConnectFourGame, human_player: int, ai_player: int) -> No
 
 def print_ai_metrics(result: SearchResult) -> int:
     stats = result.stats
+    # Genişletilen iç düğüm = ziyaret edilen toplam düğüm - yaprak değerlendirme sayısı
     expanded_nodes = stats.visited_nodes - stats.evaluated_nodes
 
     print(f"  {Ansi.MAGENTA}{Ansi.BOLD}--- AI Move Search Metrics (DEFAULT_WEIGHTS) ---{Ansi.RESET}")
@@ -187,6 +188,7 @@ def save_session_log(log_path: Path, session_data: dict[str, Any]) -> None:
     sessions: list[dict[str, Any]] = existing["sessions"]
     session_id = session_data["session_id"]
     replaced = False
+    # Aynı session_id varsa mevcut kaydı yerinde güncelle; yoksa yeni oturum olarak ekle
     for idx, item in enumerate(sessions):
         if item.get("session_id") == session_id:
             sessions[idx] = session_data
@@ -331,6 +333,7 @@ def run_demo(
                 game.make_move(result.best_move)
                 move_sequence.append(result.best_move)
 
+                # Olası erken çıkışta veri kaybını önlemek için her AI hamlesinden sonra oturum diske yazılır
                 session_data["summary"] = build_summary(ai_turns)
                 save_session_log(log_path, session_data)
                 render_board(game, human_player, ai_player)

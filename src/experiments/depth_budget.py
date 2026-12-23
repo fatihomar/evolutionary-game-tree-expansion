@@ -1,11 +1,13 @@
-"""Achievable search depth under a unified cumulative time budget (Stage 9, Step 9).
+"""Tekdüze kümülatif zaman bütçesi altında ulaşılabilir arama derinliği (Aşama 9, Adım 9).
 
-Runs cumulative Iterative Deepening (depth = 1, 2, ..., min(depth_cap, 42 - move_count))
-on frozen Connect Four positions without modifying ``src/search/``. Because
-``minimax_search`` and ``alphabeta_search`` have no mid-search interruption hook,
-a depth call that crosses ``budget_ms`` runs to completion before the loop halts;
-``achieved_depth`` strictly counts only the last depth completed within ``budget_ms``
-(0 if depth 1 exceeds the budget) and ``overshoot_ms`` records the exact excess time.
+``src/search/`` modülünü değiştirmeden dondurulmuş Connect Four konumları üzerinde
+kümülatif Yinelemeli Derinleştirme (Iterative Deepening; depth = 1, 2, ...,
+min(depth_cap, 42 - move_count)) çalıştırır. ``minimax_search`` ve
+``alphabeta_search`` arama ortasında kesme (interruption) kancasına sahip olmadığı
+için ``budget_ms`` sınırını aşan derinlik çağrısı döngü durmadan önce tamamlanır;
+``achieved_depth`` kesin olarak yalnızca ``budget_ms`` içinde tamamlanan son
+derinliği sayar (derinlik 1 bütçeyi aşarsa 0) ve ``overshoot_ms`` aşılan tam fazla
+süreyi kaydeder.
 """
 
 from __future__ import annotations
@@ -91,7 +93,7 @@ def _relative_or_posix(path: Path, repo_root: Path) -> str:
 
 @dataclass(frozen=True)
 class DepthBudgetRow:
-    """Single cumulative iterative-deepening measurement under a fixed time budget."""
+    """Sabit bir zaman bütçesi altındaki tekil kümülatif yinelemeli derinleştirme ölçümü."""
 
     run_id: str
     position_id: str
@@ -154,7 +156,7 @@ def measure_achievable_depth_single(
     ga_weights: MoveOrderingWeights | None = None,
     precomputed_orderer: MoveOrderer | None = None,
 ) -> DepthBudgetRow:
-    """Measure the maximum depth completed cumulatively within ``budget_ms`` on ``game``."""
+    """``game`` üzerinde ``budget_ms`` içinde kümülatif olarak tamamlanan en büyük derinliği ölçer."""
     if isinstance(budget_ms, bool) or not isinstance(budget_ms, (int, float)) or budget_ms <= 0.0:
         raise ValueError(f"budget_ms must be > 0, got {budget_ms!r}.")
     if isinstance(depth_cap, bool) or not isinstance(depth_cap, int) or depth_cap < 1:
@@ -184,7 +186,7 @@ def measure_achievable_depth_single(
     stopped_by_budget = False
 
     for d in range(1, max_possible + 1):
-        # Build orderer & clone outside the cumulative search budget timer
+        # Hamle sıralayıcı oluşturma ve tahta kopyalamayı kümülatif arama bütçesi sayacının dışında tut
         if algorithm == "random_ordering":
             orderer = build_move_orderer(
                 algorithm,
@@ -208,6 +210,7 @@ def measure_achievable_depth_single(
         else:
             res = alphabeta_search(cloned, depth=d, move_orderer=orderer)
 
+        # Her derinliğin arama süresini kümülatif olarak ekle; bütçe aşılırsa yalnızca bütçe içinde biten son derinliği say
         cumulative_ms += res.stats.elapsed_time * 1000.0
         attempted_depth = d
 
@@ -245,12 +248,13 @@ def measure_achievable_depth_single(
 
 
 def _summarize_depth_rows(rows: Sequence[DepthBudgetRow]) -> list[dict[str, Any]]:
-    """Aggregate median achieved depth per (spec, position), then summarize by algorithm."""
+    """(spec, position) bazında medyan ulaşılan derinliği hesaplar, ardından algoritma bazında özetler."""
     grouped_pos: dict[tuple[str, int | None, int | None, str], list[DepthBudgetRow]] = {}
     for r in rows:
         key = (r.algorithm, r.ordering_seed, r.training_seed, r.position_id)
         grouped_pos.setdefault(key, []).append(r)
 
+    # Zamanlama tekrarlarını konum bazında medyanla indirgeyerek aşırı uç değerlerin etkisini azalt
     by_algo: dict[str, list[tuple[float, float, float, bool]]] = {}
     for (algo, _os, _ts, _pid), pos_rows in grouped_pos.items():
         med_depth = float(statistics.median([x.achieved_depth for x in pos_rows]))
@@ -301,7 +305,7 @@ def run_achievable_depth_experiment(
     ga_weights_path: str | Path | None = None,
     cli_command: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Run balanced interleaved cumulative depth-budget evaluation and write raw CSV + metadata."""
+    """Dengeli dönüşümlü kümülatif derinlik-bütçe değerlendirmesini çalıştırır ve ham CSV ile üst veriyi yazar."""
     t_overall = time.perf_counter()
     repo_root = _default_repo_root()
     ds_path = Path(dataset_path)
@@ -406,7 +410,7 @@ def run_achievable_depth_experiment(
                 ga_weights=spec.ga_weights,
             )
 
-    # Warm-up pass on up to 5 positions
+    # En fazla 5 konum üzerinde ısınma geçişi
     warmup_n = min(5, len(positions))
     for spec in specs:
         for idx in range(warmup_n):
@@ -425,7 +429,7 @@ def run_achievable_depth_experiment(
                 precomputed_orderer=static_orderers.get(spec.spec_id),
             )
 
-    # Balanced interleaved repeats
+    # Sistematik zamanlama kaymasını azaltmak için her tekrarda algoritma sırasını kaydırarak dengeli çalıştır
     raw_rows: list[DepthBudgetRow] = []
     num_specs = len(specs)
     for rep in range(1, repeats + 1):
@@ -513,7 +517,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point for cumulative time-budget achievable depth benchmarks."""
+    """Kümülatif zaman bütçesi ulaşılabilir derinlik kıyaslamaları için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     is_full = args.mode == "full"
 

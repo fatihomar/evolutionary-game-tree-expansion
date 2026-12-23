@@ -1,4 +1,4 @@
-"""Focused unit tests for Step 4 single-configuration runner."""
+"""Adım 4 tek-konfigürasyon çalıştırıcısı için odaklanmış birim testleri."""
 
 from __future__ import annotations
 
@@ -49,12 +49,12 @@ def test_single_dev_position_all_six_algorithms_and_metric_invariants() -> None:
             **kwargs,
         )
 
-        # Original game state must remain untouched (game.clone() was searched)
+        # Orijinal oyun durumu değişmeden kalmalıdır (game.clone() üzerinde arama yapıldı)
         assert base_game.get_board_copy() == board_before
         assert base_game.get_current_player() == player_before
         assert base_game.get_move_count() == moves_before
 
-        # Reuse SearchResult and SearchStats directly
+        # SearchResult ve SearchStats nesnelerini doğrudan yeniden kullan
         assert isinstance(outcome.search_result, SearchResult)
         assert isinstance(outcome.search_result.stats, SearchStats)
 
@@ -68,7 +68,7 @@ def test_single_dev_position_all_six_algorithms_and_metric_invariants() -> None:
         assert row.repeat == 1
         assert row.best_move in base_game.get_legal_moves()
 
-        # Metric relationships & single seconds -> ms conversion
+        # Metrik ilişkileri ve tek seferlik saniye -> ms dönüşümü
         stats = outcome.search_result.stats
         assert row.visited_nodes == stats.visited_nodes
         assert row.evaluated_nodes == stats.evaluated_nodes
@@ -78,7 +78,7 @@ def test_single_dev_position_all_six_algorithms_and_metric_invariants() -> None:
         assert row.elapsed_ms == pytest.approx(stats.elapsed_time * 1000.0)
         assert row.elapsed_ms >= 0.0
 
-        # Strict seed semantics: no synthetic seeds for deterministic non-GA methods
+        # Katı seed semantiği: deterministik GA-dışı yöntemler için yapay seed atanmaz
         if algo == "random_ordering":
             assert row.ordering_seed == 7001
             assert row.training_seed is None
@@ -94,7 +94,7 @@ def test_single_dev_position_all_six_algorithms_and_metric_invariants() -> None:
 
         scores[algo] = row.best_score
 
-    # Every configuration matches reference Minimax best_score
+    # Her konfigürasyon referans Minimax best_score değeriyle eşleşir
     ref_score = scores["minimax"]
     for algo, sc in scores.items():
         assert sc == ref_score, f"{algo} best_score {sc} != minimax {ref_score}"

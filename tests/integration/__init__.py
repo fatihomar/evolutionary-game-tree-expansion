@@ -1,1 +1,1 @@
-"""End-to-end integration tests across Game, Search, GA, and Experiments layers."""
+"""Oyun, Arama, GA ve Deney katmanları boyunca uçtan uca entegrasyon testleri."""

@@ -176,6 +176,7 @@ def _extract_move_features_from_grid(
         elif opp_cnt == 2 and empty_cnt == 1:
             opponent_two_blocked += 1
 
+    # Bu hamle yapıldığında hemen üstteki hücre rakibe anında 4'lü kazanma fırsatı veriyorsa işaretle
     if row > 0:
         above_row = row - 1
         for (r1, c1), (r2, c2), (r3, c3) in _CELL_SIBLING_WINDOWS[above_row][col]:

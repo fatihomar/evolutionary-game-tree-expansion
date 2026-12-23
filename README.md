@@ -1,445 +1,556 @@
-# EvoSearch AI – Evolutionary Optimization of Game Tree Search
+# EvoSearch AI
 
-## Table of Contents
+**Connect Four’da evrimsel hamle sıralaması ve oyun ağacı araması**
 
-- [1. Project Overview](#1-project-overview)
-- [2. Project Motivation](#2-project-motivation)
-- [3. How It Works](#3-how-it-works)
-- [4. Core Algorithms](#4-core-algorithms)
-- [5. Genetic Algorithm Optimization](#5-genetic-algorithm-optimization)
-- [6. System Architecture](#6-system-architecture)
-- [7. Connect Four Environment](#7-connect-four-environment)
-- [8. Technologies Used](#8-technologies-used)
-- [9. Project Structure](#9-project-structure)
-- [10. Getting Started (Installation, Tests & Experiments)](#10-getting-started-installation-tests--experiments)
-- [11. Experimental Results, Key Findings & Limitations](#11-experimental-results-key-findings--limitations)
-- [12. Team Members](#12-team-members)
-- [13. Project Scope](#13-project-scope)
-- [14. Documentation](#14-documentation)
+Bir hamlenin değerini değiştirmeden daha az olasılığı inceleyebilir miyiz? EvoSearch AI, aynı oyun konumunu altı farklı yöntemle çözerek bu soruyu araştırır. Türkçe web arayüzünde yapay zekâya karşı oynayabilir, iki yöntemi karşı karşıya getirebilir ve her kararın hesaplama maliyetini inceleyebilirsiniz.
 
----
+[Kurulum](#kurulum) · [Uygulama turu](#demo) · [Sonuçlar](#sonuclar) · [Dizin yapısı](#dizinler) · [Ekip](#ekip)
 
-## 1. Project Overview
+> **Kurulum hazırsa** proje ana klasöründe PowerShell açın, `.\scripts\start_ui.ps1` komutunu çalıştırın ve [uygulamayı açın](http://127.0.0.1:8000/). Sunucu çalışırken terminali açık tutun. Durdurmak için **Ctrl+C** tuşlarına basın.
 
-**EvoSearch AI** is a university software engineering and artificial intelligence project that explores how evolutionary optimization can improve the efficiency of classical game-tree search algorithms.
+![Oyun ekranında örnek konum, hamle sırası ve arama ayarları](docs/images/oyun.png)
 
-Using **Connect Four** as its experimental environment, the project brings together:
+<details>
+<summary><strong>İçindekiler · 14 bölüm</strong></summary>
 
-- **Minimax Search**
-- **Alpha-Beta Pruning**
-- **Move Ordering**
-- **Genetic Algorithm-based Optimization**
+| Projeyi kullanma | Teknik ayrıntılar |
+| --- | --- |
+| [1. Proje ve araştırma sorusu](#proje) | [8. Kullanılan teknolojiler](#teknoloji) |
+| [2. Kurulum ve çalıştırma](#kurulum) | [9. Proje dizin yapısı](#dizinler) |
+| [3. Bir dakikada uygulama turu](#demo) | [10. Testler ve deneylerin tekrarı](#testler) |
+| [4. Oyun kuralları ve motoru](#oyun) | [11. Deneysel sonuçlar](#sonuclar) |
+| [5. Arama algoritmaları](#arama) | [12. Kapsam ve sınırlamalar](#sinirlar) |
+| [6. Genetik algoritma ve eğitim](#ga) | [13. Proje ekibi ve iş bölümü](#ekip) |
+| [7. Sistem mimarisi ve API](#mimari) | [14. Teknik belgeler](#belgeler) |
 
-The central objective is to investigate whether a Genetic Algorithm can discover effective Move Ordering weights that allow Alpha-Beta Pruning to explore fewer game states while strictly preserving search correctness. Rather than replacing classical search with neural networks, the project focuses on making classical adversarial search more efficient and measurable.
+</details>
 
----
+<a id="proje"></a>
 
-## 2. Project Motivation
+## 1. Proje ve araştırma sorusu
 
-In two-player turn-based games, the number of reachable game states grows exponentially with search depth. Exploring every branch exhaustively with Minimax quickly becomes computationally expensive, limiting how far ahead an agent can look within practical time constraints.
+İki oyunculu bir oyunda her yasal hamle, rakibin verebileceği yeni yanıtlar doğurur. Örneğin tüm sütunlar açıksa dört hamlede en fazla 7⁴ = 2.401 hamle dizisi oluşur. Alpha-Beta budaması, sonucu değiştiremeyecek dalları atlar. Güçlü bir hamle erken incelendiğinde daha fazla dal elenebilir.
 
-**Alpha-Beta Pruning** addresses this problem by eliminating branches that cannot affect the final optimal decision. However, its efficiency depends heavily on **the order in which candidate moves are explored**:
+**Araştırma sorusu** — Genetik algoritmayla öğrenilen hamle sıralama ağırlıkları, aynı arama derinliğinde Minimax puanını koruyarak genişletilen düğüm sayısını azaltabilir mi?
 
-- Examining weak moves first delays bound tightening and causes Alpha-Beta to inspect nearly as many nodes as Minimax.
-- Examining strong moves first tightens the Alpha and Beta bounds early, pruning large portions of the search tree.
+Bu soruyu iki karşılaştırmayla inceliyoruz. Minimax ile karşılaştırma tüm sistemin kazancını, aynı yedi özelliği kullanan elle ayarlanmış yöntemle karşılaştırma ise öğrenilen ağırlıkların ek katkısını ölçer.
 
-This motivates the project's primary research question:
+<a id="kurulum"></a>
 
-> **Can evolutionary optimization discover better Move Ordering strategies and improve Alpha-Beta Pruning efficiency?**
+## 2. Kurulum ve çalıştırma
 
----
+İlk kurulumda internet bağlantısı gerekir. Arayüz derlendikten sonra oyun, canlı karşılaştırma ve kayıtlı sonuçlar aynı bilgisayarda çevrimdışı çalışır. Eğitim ve deney çıktıları depoda hazırdır.
 
-## 3. How It Works
+### 1. Kaynak kodunu indirin
 
-The system operates as a layered decision-making and evaluation pipeline:
+Ekip Windows üzerinde **Python 3.11.9** ve **Node.js 22.19.0** kullandı. Node.js ile birlikte npm de kurulur. Aşağıdaki iki indirme yönteminden birini seçin.
 
-1. **Game Environment:** The Connect Four Game Engine maintains the `6 × 7` board, enforces gravity and turn rules, generates legal moves, and detects wins or draws.
-2. **Move Generation and Evaluation:** At any board position, the search engine generates legal candidate columns and evaluates non-terminal leaf states using a static heuristic evaluation function.
-3. **Baseline Search (Minimax):** Minimax explores the game tree to a specified depth and serves as the reference baseline for optimal score verification.
-4. **Branch Pruning (Alpha-Beta Pruning):** Alpha-Beta Pruning searches the same game tree while maintaining upper and lower bounds to skip branches that cannot improve the outcome.
-5. **Move Prioritization (Move Ordering):** Before expanding child nodes, Move Ordering sorts legal moves so promising tactical and positional moves are examined first.
-6. **Evolutionary Weight Optimization (Genetic Algorithm):** A Real-Coded Genetic Algorithm (`src/ga/`) evolves the 7 numerical weights used by feature-based Move Ordering to reduce search effort.
-7. **Experimental Comparison:** Controlled evaluation (`src/experiments/`) compares search configurations across shared unseen board positions, search depths, a unified time budget, and a fair tournament using objective efficiency, correctness, and statistical metrics.
-
----
-
-## 4. Core Algorithms
-
-### 4.1 Minimax Search
-
-**Minimax** (`src/search/minimax.py`) is an adversarial search algorithm designed for two-player zero-sum games:
-
-- **Maximizing and Minimizing Players:** The player initiating the search acts as the *Maximizing Player* (seeking the highest score from the root player's perspective), while the opponent acts as the *Minimizing Player* (seeking the lowest score).
-- **Search Depth:** Because searching to the end of a full Connect Four game is prohibitive from early positions, search is bounded by a positive integer `depth`.
-- **Heuristic Evaluation Function:** When the search reaches `depth == 0` at a non-terminal state, a static heuristic function (`src/search/evaluator.py`) evaluates the board using center-column control and all 69 four-cell windows, while terminal states use depth-adjusted win/loss scores and `0` for draws.
-- **Baseline Role:** Minimax serves as the reference implementation against which Alpha-Beta Pruning and Move Ordering strategies are verified for correctness and compared for efficiency.
-
-### 4.2 Alpha-Beta Pruning
-
-**Alpha-Beta Pruning** (`src/search/alphabeta.py`) optimizes Minimax by tracking two bounds throughout recursive traversal:
-
-- **Alpha (`α`):** The best (highest) score the Maximizing Player is already guaranteed along the current path.
-- **Beta (`β`):** The best (lowest) score the Minimizing Player is already guaranteed along the current path.
-
-Whenever `α >= β` holds at a node, the remaining unvisited sibling branches cannot influence the parent's choice and are immediately pruned (recorded in `cutoffs` whenever at least one sibling branch is skipped). Under identical search depth, evaluation function, and starting conditions, Alpha-Beta Pruning preserves the exact same optimal search value (`best_score`) as Minimax.
-
-### 4.3 Move Ordering
-
-Move Ordering (`src/search/move_ordering.py`) determines the sequence in which legal moves are explored inside Alpha-Beta Pruning, directly impacting how early `α >= β` cutoffs occur. The project implements two deterministic ordering strategies:
-
-#### Center-First Ordering
-
-A lightweight static baseline that orders candidate columns by proximity to the center column (`col = 3`):
-
-```python
-[3, 2, 4, 1, 5, 0, 6]
-```
-
-#### Weighted Feature-Based Ordering
-
-A parameterized strategy that computes a linear ordering score for each legal move from the active player's perspective using **seven local features** in a fixed order:
-
-| Index | Feature | Description |
-| :---: | :--- | :--- |
-| 1 | `immediate_win` | Indicates whether placing a disc in the candidate column immediately wins the game for the active player. |
-| 2 | `immediate_block` | Indicates whether the candidate move blocks an immediate winning move by the opponent. |
-| 3 | `center_proximity` | Measures closeness to the center column (`3 - abs(col - 3)`), favoring central control. |
-| 4 | `open_three_created` | Counts new open three-in-a-row threats created directly by placing a disc at the candidate cell. |
-| 5 | `open_two_created` | Counts new open two-in-a-row patterns formed directly by placing a disc at the candidate cell. |
-| 6 | `opponent_two_blocked` | Counts open opponent two-in-a-row windows directly interrupted by the candidate move. |
-| 7 | `gives_opponent_win_above` | Indicates whether placing a disc enables an immediate winning move for the opponent in the cell directly above. |
-
-For each legal move, the weighted strategy computes the dot product of its seven feature values and a corresponding seven-element weight vector (`MoveOrderingWeights`), then sorts legal moves in descending score order using stable sorting.
-
-Move Ordering changes **only the order of exploration**, not the search objective itself. **Search Equivalence** tests verify that Alpha-Beta with Move Ordering produces the exact same optimal `best_score` as Minimax and raw Alpha-Beta under identical conditions.
-
----
-
-## 5. Genetic Algorithm Optimization
-
-The **Genetic Algorithm (GA)** component (`src/ga/`) serves as the evolutionary optimization layer connected to weighted Move Ordering:
-
-- **Chromosome Representation:** Each individual chromosome encodes a 7-element real-valued weight vector corresponding directly to the seven Move Ordering features (`MoveOrderingWeights.from_vector()`).
-- **Population Initialization:** A diverse hybrid initial population of candidate weight vectors is generated within gene-specific numeric bounds (`DEFAULT_WEIGHTS`, perturbed variants, and uniform random exploration).
-- **Fitness Evaluation:** Each chromosome is converted into a `MoveOrderer` and evaluated inside Alpha-Beta Pruning across standardized Connect Four positions to minimize mean expanded nodes while strictly checking Minimax equivalence.
-- **Selection:** Higher-fitness chromosomes are selected via tournament selection as parents for the next generation.
-- **Crossover:** Parent weight vectors are recombined via arithmetic crossover to produce offspring inheriting effective weight combinations.
-- **Mutation:** Gene-specific Gaussian perturbations are applied to maintain diversity and avoid premature convergence.
-- **Generation-Based Optimization:** The evolutionary cycle repeats over multiple generations with elitism to search for weights that improve pruning efficiency.
-
-> Note: The Genetic Algorithm module (`src/ga/`, Stage 8) and the frozen `D2 (seed=101)` weight vector (`artifacts/member3_ga/ga_final_weights.json`) are implemented and evaluated independently in Stage 9 (`src/experiments/`, `docs/experimental_evaluation.md`).
-
----
-
-## 6. System Architecture
-
-The system is organized into four modular components with strict unidirectional dependencies:
-
-- **Game Engine (`src/game/`):** Encapsulates Connect Four state representation, gravity, rules, move application/undo, cloning, and win/draw detection. Has zero dependencies on upper layers.
-- **Search Engine (`src/search/`):** Implements heuristic evaluation, Minimax, Fail-Soft Alpha-Beta Pruning, Move Ordering, and search instrumentation (`SearchStats`, `SearchResult`). Interacts exclusively with the public `ConnectFourGame` API.
-- **Evolutionary AI (`src/ga/`):** Evolves 7-weight chromosomes and passes them to the search engine's Move Ordering interface to evaluate fitness.
-- **Evaluation, Integration & Interactive UI (`src/experiments/`, `src/ui/`, `frontend/`):** Executes controlled comparative benchmarks across search configurations, collects metrics, generates statistical summaries/visualizations, and provides the local offline-ready Turkish Web UI (`Oyun`, `Karşılaştırma`, `Sonuçlar`) powered by FastAPI + React.
-
-```mermaid
-flowchart LR
-    GE["Game Engine\n(Connect Four Rules, Board,\nMake/Undo, Win/Draw)"]
-    SE["Search Engine\n(Minimax, Alpha-Beta,\nEvaluator, Move Ordering)"]
-    GA["Evolutionary AI\n(Genetic Algorithm,\n7-Weight Chromosomes)"]
-    EV["Evaluation & Integration\n(Benchmarks, Metrics,\nAnalysis & Visualization)"]
-
-    SE -->|"Uses public game API\n(make_move, undo_move, legal moves)"| GE
-    GA -->|"Supplies 7-feature\nMoveOrderingWeights"| SE
-    SE -->|"Returns SearchStats\n(visited_nodes, cutoffs, time)"| GA
-    EV -->|"Clones test positions"| GE
-    EV -->|"Compares search configs"| SE
-    EV -->|"Tracks GA optimization"| GA
-```
-
----
-
-## 7. Connect Four Environment
-
-| Property | Value |
-| :--- | :--- |
-| **Board Size** | 6 × 7 |
-| **Number of Players** | 2 |
-| **Winning Condition** | Four connected discs |
-| **Directions** | Horizontal, Vertical, Diagonal |
-| **Maximum Moves** | 42 |
-
-### Game Engine Responsibilities
-
-- **Board Representation:** Pure Python `6 × 7` 2D list (`row = 0` top, `row = 5` bottom, columns `0..6` left-to-right) with per-column height tracking.
-- **Legal Move Generation:** Deterministically returns all non-full columns in ascending order (`0..6`), or an empty list once the game ends.
-- **Disc Placement:** Applies gravity so each disc lands in the lowest unoccupied row of the chosen column, enforcing strict validation and custom domain exceptions (`InvalidColumnError`, `ColumnFullError`, `GameOverError`).
-- **Move Undo Operations:** Reverts the topmost disc in the last played column and restores all game-state fields (`current_player`, `status`, `winner`, `move_history`) for safe tree-search backtracking.
-- **Win Detection:** Performs localized 4-axis win checks around the last placed disc (skipping checks before move 7, when a win is mathematically impossible).
-- **Draw Detection:** Declares a draw only when all 42 cells are filled without a winner, ensuring win detection takes precedence on move 42.
-- **Game-State Management:** Tracks turn alternation, terminal lock, reset capability, and independent deep copying via `clone()`.
-
----
-
-## 8. Technologies Used
-
-Based on the repository configuration (`requirements.txt`, `pytest.ini`, and Git setup):
-
-| Technology | Role in the Project |
-| :--- | :--- |
-| **Python** | Primary implementation language for the game engine, search algorithms, evolutionary optimization, and evaluation modules. |
-| **Pytest** | Automated unit, equivalence, and integration testing framework (`pytest.ini`). |
-| **NumPy** | Numerical computation and paired bootstrap resampling for experimental analysis. |
-| **Pandas** | Tabular data organization and statistical aggregation in `src/experiments/analysis.py`. |
-| **Matplotlib** | Charting and visualization for benchmark comparisons and GA convergence plots in `src/experiments/plots.py`. |
-| **Git** | Distributed version control and feature-branch workflow. |
-| **GitHub** | Repository hosting, pull requests, and peer code reviews. |
-
----
-
-## 9. Project Structure
-
-The repository is organized into modular layers with unidirectional dependencies:
-
-```text
-evolutionary-game-tree-expansion/
-├── artifacts/
-│   └── member3_ga/                 # Frozen GA weights (D2, seed=101), Stage 8 datasets & demo log
-├── docs/                           # Turkish academic stage documentation
-│   ├── requirements_analysis.md
-│   ├── architecture_design.md
-│   ├── game_engine.md
-│   ├── genetic_algorithm.md
-│   └── experimental_evaluation.md  # Stage 9 full experimental evaluation report
-├── frontend/                       # [Member 4] Stage 10 React + Vite + TypeScript + Tailwind local Web UI
-├── results/                        # Frozen Stage 9 datasets, raw CSVs, analysis tables & figures
-│   ├── datasets/                   # test_positions_60.json, dev_positions_6.json, manifest
-│   ├── training/                   # 10-seed D2 GA convergence history & trained weights
-│   ├── runs/                       # Fixed-depth, 10-seed GA, 10 ms depth budget & 400-game tournament
-│   └── analysis/                   # Offline Bootstrap CSV tables, JSON report & 5 Turkish PNG plots
-├── scripts/
-│   ├── member3_ga/                 # Interactive CLI demo and Stage 8 benchmark script
-│   └── start_ui.ps1                # One-command local Windows launcher for the built Stage 10 Web UI
-├── src/
-│   ├── __init__.py
-│   ├── game/                       # [Member 1] Connect Four board, rules, make/undo, clone
-│   ├── search/                     # [Member 2] Minimax, Alpha-Beta, evaluator, move ordering, stats
-│   ├── ga/                         # [Member 3] Real-coded GA chromosome, operators, fitness, positions
-│   ├── experiments/                # [Member 4] Independent datasets, runner, training, depth budget, tournament, analysis, plots
-│   └── ui/                         # [Member 4] Stateless FastAPI layer (/api/state, /api/ai-move, /api/compare, /api/results)
-├── tests/
-│   ├── game/                       # Game engine unit & edge-case tests (59)
-│   ├── search/                     # Search & equivalence tests (116)
-│   ├── ga/                         # Genetic algorithm tests (67)
-│   ├── experiments/                # Experimental evaluation, correctness & analysis tests (31)
-│   ├── integration/                # End-to-end Stage 9 pipeline integration test (1)
-│   └── ui/                         # Stage 10 FastAPI validation, comparison, results & SPA tests (36)
-├── .gitignore
-├── pytest.ini
-├── README.md
-├── requirements.txt
-└── requirements-ui.txt             # Optional Stage 10 Web UI Python dependencies (FastAPI, Uvicorn, httpx)
-```
-
----
-
-## 10. Getting Started (Installation, Tests & Experiments)
-
-### Prerequisites
-
-- Python `3.11+` (Stage 8 and Stage 9 experiments were verified on `Python 3.11.9`).
-- Git.
-- Visual Studio Code or another Python-compatible editor.
-
-### Installation
+- **ZIP ile** [ana dalı indirin](https://github.com/fatihomar/evolutionary-game-tree-expansion/archive/refs/heads/main.zip), arşivi çıkarın ve `requirements-ui.txt` ile `frontend` klasörünün bulunduğu dizinde terminal açın.
+- **Git ile** aşağıdaki komutları çalıştırın.
 
 ```bash
 git clone https://github.com/fatihomar/evolutionary-game-tree-expansion.git
 cd evolutionary-game-tree-expansion
 ```
 
-**Windows (PowerShell):**
+### 2. Windows’ta ilk çalıştırma
+
+PowerShell’de komutları sırayla çalıştırın. Bir komut hata verirse sonraki adıma geçmeden önce aşağıdaki sorun giderme tablosuna bakın.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-**Linux / macOS:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### Running Tests
-
-Run the full automated Python suite (`310` tests: `274` core engine/search/GA/experiments + `36` Stage 10 UI API tests):
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-Frontend typecheck & production build:
-
-```powershell
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
-```
-
-### Running the Interactive Web UI (Stage 10 · Offline-Ready)
-
-The local Web UI (`Oyun`, `Karşılaştırma`, `Sonuçlar`) runs completely offline after first-time installation, bundling Turkish fonts locally with zero external CDN dependencies.
-
-**1. First-Time Setup (Windows PowerShell):**
-
-```powershell
+py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt
-npm --prefix frontend install
-npm --prefix frontend run build
-```
-
-**2. Presentation / Offline Single-Command Launch (serves built UI + FastAPI on `http://127.0.0.1:8000`):**
-
-```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
 .\scripts\start_ui.ps1
 ```
 
-*(Or directly without running the script: `.\.venv\Scripts\python.exe -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000`.)*
+Tarayıcıda **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)** adresini açın. FastAPI aynı bağlantı noktasından hem arayüzü hem de API’yi sunar. İkinci bir sunucu başlatmanız gerekmez.
 
-**3. Separate Development Mode (Hot Reload on `http://127.0.0.1:5173` with `/api` proxy to `:8000`):**
+`requirements-ui.txt` temel Python bağımlılıklarını da içerir. `.venv`, `frontend/node_modules` ve `frontend/dist` ilk kurulum sırasında oluşturulur. Kaynak kodu başka bir bilgisayara taşıdığınızda bu adımları o bilgisayarda tekrarlayın.
+
+<details>
+<summary><strong>Linux ve macOS için kurulum</strong></summary>
+
+Proje ana klasöründe Python 3.11’i çalıştıran bir `python3` komutu ve Node.js 22 kullanın.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-ui.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+.venv/bin/python -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000
+```
+
+Sonraki açılışlarda yalnızca son komutu çalıştırın ve [uygulamayı açın](http://127.0.0.1:8000/).
+
+</details>
+
+<details>
+<summary><strong>Sorun giderme ve alternatif başlatma</strong></summary>
+
+| Belirti | Çözüm |
+| --- | --- |
+| Windows’ta `py` bulunamadı | `python --version` ile sürümü kontrol edin. Python 3.11 yüklüyse ilk komut yerine `python -m venv .venv` kullanın. |
+| `npm.cmd` bulunamadı | Node.js ve npm kurulumunu kontrol edin. Yeni bir terminalde `node --version` ve `npm.cmd --version` komutlarını deneyin. |
+| FastAPI veya Uvicorn bulunamadı | Proje ana klasöründe `.\.venv\Scripts\python.exe -m pip install -r requirements-ui.txt` çalıştırın. |
+| `frontend/dist/index.html` eksik | İlk kurulumdaki iki npm komutunu sırayla çalıştırın. Ardından sunucuyu yeniden başlatın. |
+| 8000 bağlantı noktası kullanımda | `.\scripts\start_ui.ps1 -Port 8001` çalıştırın ve [8001 numaralı bağlantıyı](http://127.0.0.1:8001/) açın. |
+| Oyun açılıyor ama sonuçlar yüklenmiyor | [Analiz klasöründeki](results/analysis/stage9_analysis_v1/) CSV dosyalarının eksiksiz olduğunu kontrol edin. |
+
+PowerShell betiği çalıştırılamıyorsa kurulumdan sonra sunucuyu doğrudan başlatabilirsiniz.
 
 ```powershell
-# Terminal 1 — FastAPI backend
+.\.venv\Scripts\python.exe -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000
+```
+
+Varsayılan bağlantı noktasında [API durumunu](http://127.0.0.1:8000/api/health) açın. `status` alanı `ok`, `frozen_ga_loaded` alanı `true` olmalıdır.
+
+</details>
+
+<details>
+<summary><strong>Geliştirme sırasında arayüzü ve API’yi ayrı çalıştırma</strong></summary>
+
+Sunum sunucusunu durdurun. Proje ana klasöründe iki PowerShell penceresi açın.
+
+İlk terminalde API’yi başlatın.
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000 --reload
-
-# Terminal 2 — Vite React frontend
-npm --prefix frontend run dev
 ```
 
-### Running Experiments
-
-All experimental modules run reproducibly from the repository root without modifying teammate modules:
+İkinci terminalde Vite’ı başlatın.
 
 ```powershell
-# Safe, bounded smoke run on 3 dev positions (writes to results/smoke/)
-.\.venv\Scripts\python.exe -m src.experiments.runner --run-id smoke_check
-
-# Full 6-method fixed-depth benchmark on 60 unseen positions (depths 3 & 4)
-.\.venv\Scripts\python.exe -m src.experiments.runner --mode full --run-id full_fixed_depth_repro
-
-# Cumulative 10 ms time-budget achievable depth benchmark
-.\.venv\Scripts\python.exe -m src.experiments.depth_budget --mode full --run-id depth_budget_repro
-
-# 400-game fair swapped-role tournament at depth 4 (40 openings x 2 roles x 5 opponents)
-.\.venv\Scripts\python.exe -m src.experiments.tournament --mode full --run-id tournament_repro
-
-# Offline statistical analysis (Bootstrap 95% CIs) & Turkish Matplotlib plots (no search re-run)
-.\.venv\Scripts\python.exe -m src.experiments.analysis --analysis-id stage9_analysis_repro
-.\.venv\Scripts\python.exe -m src.experiments.plots --analysis-dir results/analysis/stage9_analysis_repro
+npm.cmd --prefix frontend run dev
 ```
 
----
+[Geliştirme arayüzü](http://127.0.0.1:5173/) API isteklerini 8000 numaralı bağlantı noktasına yönlendirir. Arayüz değişikliklerini sunum sürümüne aktarmak için `npm.cmd --prefix frontend run build` komutunu yeniden çalıştırın.
 
-## 11. Experimental Results, Key Findings & Limitations
+</details>
 
-To evaluate search efficiency objectively, Stage 9 compares **six search configurations** under identical unseen board positions, search depths, and static leaf evaluation (`src/search/evaluator.py`):
+<a id="demo"></a>
 
-1. **Minimax** (`minimax_search`, unpruned baseline and value-correctness reference)
-2. **Alpha-Beta Pruning** (`move_orderer=None`, raw `0..6` move order)
-3. **Alpha-Beta with Random Move Ordering** (local seeded `random.Random` shuffling legal moves across 10 independent ordering seeds `7001..7010`)
-4. **Alpha-Beta with Center-First Ordering** (`center_first_orderer`)
-5. **Alpha-Beta with Weighted Feature-Based Ordering** (`DEFAULT_WEIGHTS`, handcrafted 7-feature baseline)
-6. **Alpha-Beta with Genetic Algorithm-Optimized Weights** (`ga_frozen`, `D2 seed=101` from `artifacts/member3_ga/ga_final_weights.json`, plus a separate 10-seed GA training evaluation `101..1010`)
+## 3. Bir dakikada uygulama turu
 
-### Experimental Results (60 Unseen Positions, `dataset_seed=20260`)
+| Ekran | Ne yapmalı? | Neye bakmalı? |
+| --- | --- | --- |
+| **Oyun** | **Örnek Konum** düğmesine basın ve **Arama Derinliği** değerini **4** seçin. | Tahtada sekiz taş vardır. Hamle sırası kırmızıdadır. |
+| **Karşılaştırma** | **Algoritmaları Karşılaştır** düğmesine basın. **Genişletilen düğümler** ile **Arama süresi** arasında geçiş yapın. | Altı yöntem aynı tahtayı inceler. Karşılaştırma oyundaki taşları değiştirmez. |
+| **Sonuçlar** | **Derinlik 4** seçeneğini açın. Minimax ve elle ayarlanmış ağırlıklarla yapılan karşılaştırmaları inceleyin. | Grafikler bağımsız 60 test konumundan elde edilen kayıtlı ölçümleri gösterir. |
 
-All `1,800` primary fixed-depth comparisons and `1,200` multi-seed GA comparisons verified **`100.0%` Minimax `best_score` agreement** (`0` missing, `0` failed) and **`100.0%` legal, optimal moves**. Timing repeats (`5` balanced interleaved passes after warm-up) were collapsed by median per `(position, config)` before cross-position statistics (`n = 60`).
+**Örnek konumda ne beklenir?** Derinlik 4’te altı yöntem de 3. sütunu seçer ve 5 puan bulur. Minimax 399, standart Alpha-Beta 174, elle ayarlanmış sıralama 84, GA destekli sıralama 90 düğüm genişletir. Bu konumda en az düğümü elle ayarlanmış yöntem genişletir. Genel performansı değerlendirmek için farklı oyun aşamalarını içeren test kümesini kullanırız.
 
-| Depth | Configuration | Mean Expanded Nodes (`95% CI`) | Mean Runtime (`ms`, `95% CI`) | Ordering Overhead *(Est.)* | Minimax Agreement |
-| :-: | :--- | :---: | :---: | :---: | :---: |
-| **3** | `minimax` | `44.93` `[43.1, 46.8]` | `14.47 ms` `[13.6, 15.4]` | `0.0%` | `100.0%` |
-| **3** | `alphabeta_default` | `29.90` `[28.1, 31.6]` | `5.45 ms` `[4.9, 6.0]` | `0.0%` | `100.0%` |
-| **3** | `random_ordering` *(10 seeds)* | `28.21` `[26.7, 29.7]` | `5.45 ms` `[4.9, 6.0]` | `1.7%` | `100.0%` |
-| **3** | `center_first` | `23.77` `[22.1, 25.4]` | `4.10 ms` `[3.7, 4.5]` | `1.1%` | `100.0%` |
-| **3** | `handcrafted` (`DEFAULT`) | `18.18` `[16.9, 19.4]` | `3.82 ms` `[3.4, 4.2]` | `18.0%` | `100.0%` |
-| **3** | **`ga_frozen` (`D2, s=101`)** | **`18.12`** `[16.9, 19.3]` | **`3.22 ms`** `[2.9, 3.5]` | `20.3%` | `100.0%` |
-| **4** | `minimax` | `282.27` `[266.2, 298.4]` | `82.72 ms` `[77.6, 87.8]` | `0.0%` | `100.0%` |
-| **4** | `alphabeta_default` | `134.17` `[122.4, 146.1]` | `21.18 ms` `[19.0, 23.4]` | `0.0%` | `100.0%` |
-| **4** | `random_ordering` *(10 seeds)* | `118.23` `[109.7, 126.9]` | `17.66 ms` `[16.1, 19.3]` | `2.2%` | `100.0%` |
-| **4** | `center_first` | `89.10` `[79.9, 98.4]` | `10.80 ms` `[9.4, 12.2]` | `1.2%` | `100.0%` |
-| **4** | `handcrafted` (`DEFAULT`) | `60.67` `[54.2, 67.3]` | `7.61 ms` `[6.6, 8.7]` | `29.4%` | `100.0%` |
-| **4** | **`ga_frozen` (`D2, s=101`)** | **`60.33`** `[54.1, 66.8]` | **`6.71 ms`** `[5.8, 7.6]` | `37.6%` | `100.0%` |
+![Derinlik 4’te aynı oyun konumunun altı yöntemle karşılaştırılması](docs/images/karsilastirma.png)
 
-![Fixed-Depth Expanded Nodes and Runtime Comparison](results/analysis/stage9_analysis_v1/plots/fig1_nodes_and_time_by_depth.png)
+<details>
+<summary><strong>60 konumun sonuçlarını gösteren ekranı açın</strong></summary>
 
-### Key Findings
+![Altı yöntemin düğüm sayıları, arama süreleri ve güven aralıkları](docs/images/sonuclar.png)
 
-*Sign convention for Node Reduction (%):* $\text{Node Reduction (\%)} = 100 \times (1 - \sum \text{expanded}_{\text{GA}} / \sum \text{expanded}_{\text{Ref}})$ — **positive (`+`) means GA expanded fewer nodes than the reference; negative (`-`) means GA expanded more nodes.**
+</details>
 
-- **Large system-level pruning and ordering gains (Depth 4, stratified paired bootstrap `95% CI`):** `ga_frozen` reduced expanded nodes by **`+78.63%`** (`12.32×` speedup) vs `minimax`, **`+55.03%`** (`3.15×`) vs `alphabeta_default`, **`+48.97%`** (`2.63×`) vs `random_ordering`, and **`+32.29%`** (`1.61×`) vs `center_first`. Despite `~29%–38%` Python feature-extraction overhead, the extra pruning more than pays for the ordering cost at depth 4 (`10.80 ms → 6.71–7.61 ms`).
-- **Primary ablation (`ga_frozen` vs `handcrafted`, same 7 features) and separate 10-seed GA summary:**
-  - **Frozen model (`ga_frozen`, `D2 seed=101`, `n = 60` paired-position `95% CI`):** **`+0.37%`** node reduction (`95% CI [-2.64%, +3.19%]`) at depth 3 and **`+0.55%`** (`95% CI [-2.40%, +3.62%]`) at depth 4 — both position-sampling CIs span `0%`.
-  - **Separate 10-seed GA training evaluation (`101..1010`, `n = 10` training-seed `95% CI` on the fixed 60 test positions):** mean node reduction vs `handcrafted` was **`-0.27% ± 0.45%`** (`95% CI [-0.52%, -0.01%]`, `2/10` seeds better — slightly below `0%`) at depth 3, and **`+0.04% ± 0.43%`** (`95% CI [-0.22%, +0.27%]`, `4/10` seeds better — spanning `0%`) at depth 4.
-  - Thus, on unseen positions, GA does **not** demonstrate statistically significant superiority over `DEFAULT_WEIGHTS`; most of the observed efficiency gain comes from Alpha-Beta pruning and the 7 tactical features.
-- **10 ms cumulative depth budget (`n = 60`):** Weighted 7-feature ordering achieved **`3.97`** plies (`ga_frozen`, `95% CI [3.68, 4.25]`) and **`4.02`** (`handcrafted`, `[3.73, 4.30]`) compared to **`3.53`** (`center_first`), **`3.10`** (`alphabeta_default`), and **`2.25`** (`minimax`).
-- **400-game swapped-role tournament (`d = 4`, `40` openings × `2` roles × `5` opponents):** `ga_frozen` achieved score rates from **`49.38%`** (vs `center_first`, `95% CI [43.12%, 55.62%]`) to **`53.12%`** (vs `handcrafted`, `[48.12%, 58.75%]`, and vs `random_ordering`, `[46.88%, 59.38%]`), and **`52.50%`** (`[46.25%, 58.75%]`) against both `alphabeta_default` and `minimax`. All five paired-opening `95%` CIs span `50%`, indicating **no statistically significant difference from parity (`50%`)** at this sample size (`40` opening pairs per opponent), while noting that finite-sample CIs cannot prove exact equivalence in playing strength and that small match differences arise from tie-breaking among equal-value optimal moves.
-- **Offline training vs. online search cost:** Replicating `D2` across 10 independent seeds on the original Stage 8 train/val splits reproduced `seed=101` bit-for-bit (`max_abs_diff = 0.0`) with one-time offline training cost of **`84.76 ± 5.89 s/seed`**. Online search runtime per move using the frozen weights (full Alpha-Beta search including 7-feature ordering, excluding one-time JSON weight loading) averaged **`3.22 ms`** (`d=3`) and **`6.71 ms`** (`d=4`).
+Kendi oyununuzu başlatmak için **Yeni Oyun** düğmesine basın. **Sen vs AI** modunda bir sütun seçerek oynayın. **AI vs AI** modunda iki oyuncu için ayrı yöntem ve derinlik seçip **Tek Hamle** ile kararları adım adım inceleyin.
 
-### Limitations
+<a id="oyun"></a>
 
-- **Generalization gap & possible explanations:** While GA consistently improved fitness on the 60-position training split (`-19.10 → -18.78`) and 30-position validation split (`+4.00% ± 0.71%`), incremental gains over `DEFAULT_WEIGHTS` did not transfer strongly to the 60 unseen test positions. Possible explanations include weight saturation near the ceiling of the linear 7-feature space, mild overfitting to the 60-position training set, and finite test-sample variance; the current experiment does not isolate which single factor dominates.
-- **Feature-extraction overhead & OS jitter:** Computing 7 local features in pure Python accounts for `~18%–38%` of search runtime; on individual positions where pruning gains are small, overhead can offset node savings, and small wall-clock differences (`~0.6–0.9 ms`) between `ga_frozen` and `handcrafted` reflect OS/CPU jitter rather than structural speedup.
-- **Fixed-depth scope & timeout granularity:** Fixed-depth tests cover depths `3` and `4`, and because `src/search/` has no mid-search timeout hook, the 10 ms iterative-deepening experiment allows the budget-crossing depth call to finish while reporting `overshoot_ms` transparently.
-- **Control scope:** `random_ordering` controls for random move order rather than random weight search; no claim is made that GA outperforms alternative hyperparameter optimizers (e.g., grid search or Bayesian optimization).
+## 4. Oyun kuralları ve motoru
 
-For complete tables, all five Turkish figures, statistical methods, and reproduction details, see [`docs/experimental_evaluation.md`](docs/experimental_evaluation.md).
+İki oyuncu 6 satır ve 7 sütundan oluşan tahtaya sırayla taş bırakır. Taş, seçilen sütundaki en alt boş hücreye düşer. Yatay, dikey veya çapraz doğrultuda en az dört taşı birleştiren oyuncu kazanır. En fazla 42 hamle yapılabilir.
 
----
+| Motor işlemi | Uygulanan kural |
+| --- | --- |
+| Tahta ve sıra | Satır 0 en üstte, satır 5 en alttadır. Sütunlar soldan sağa 0–6 olarak tutulur. Kullanıcı ekranda 1–7 görür. |
+| Geçerli hamleler | `get_legal_moves()` dolu sütunları dışarıda bırakır. Oyun bittiğinde boş liste döndürür. |
+| Hamle ve geri alma | `make_move()` taşın konumunu belirler. `undo_move()` önceki sırayı, sonucu ve hamle geçmişini geri yükler. |
+| Kazanma ve beraberlik | Yedinci hamleden itibaren son taşın çevresindeki dört eksen denetlenir. Son hücre dolduğunda önce kazanma, ardından beraberlik kontrol edilir. |
+| Bağımsız karşılaştırma | `clone()` her yönteme aynı konumun bağımsız bir kopyasını verir. Oyun sırasında geçersiz sütun, dolu sütun ve oyun bittikten sonraki hamleler reddedilir. |
 
-## 12. Team Members
+[Oyun motoru](src/game/engine.py) · [Tahta işlemleri](src/game/board.py) · [Kural ihlalleri](src/game/exceptions.py)
 
-This project is developed by a team of **four members**:
+<a id="arama"></a>
 
-| Member | Name | Role | Responsibilities |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | **Fatih** | Game Engine Developer | Connect Four board, game rules, legal moves, game-state management, and engine testing. |
-| **Member 2** | **Raha** | Search Algorithms Lead | Minimax, Alpha-Beta Pruning, Move Ordering, and search algorithm testing. |
-| **Member 3** | **Rula** | Evolutionary AI Developer | Genetic Algorithm, chromosome representation, fitness evaluation, selection, crossover, mutation, and weight optimization. |
-| **Member 4** | **Mohamad** | Evaluation & Integration Lead | System integration, benchmarking, experimental comparisons, performance analysis, and final project presentation. |
+## 5. Arama algoritmaları
 
-### Collaboration Workflow
+| Arayüzdeki ad | Yöntem | Hamleler nasıl incelenir? |
+| --- | --- | --- |
+| Minimax | `minimax` | Belirlenen derinliğe veya oyun sonuna kadar tüm yasal devam yollarını inceler. |
+| Alpha-Beta | `alphabeta_default` | Standart sütun sırasını kullanır. Kararı etkileyemeyecek dalları budar. |
+| Rastgele Sıralama | `random_ordering` | Alpha-Beta araması sırasında yasal hamlelerin sırasını rastgele değiştirir. |
+| Merkez Öncelikli | `center_first` | Merkeze yakın sütunları önce inceler. |
+| Elle Ayarlanmış | `handcrafted` | Yedi taktik özelliği elle belirlenmiş ağırlıklarla puanlar. |
+| GA + Alpha-Beta | `ga_frozen` | Aynı yedi özelliği genetik algoritmayla öğrenilen ağırlıklarla puanlar. |
 
-The team follows a modular development workflow in which each member owns dedicated source and test modules behind clear API contracts. Changes are developed on dedicated Git branches, reviewed via GitHub Pull Requests, and validated with automated unit and integration testing before merging into `main`.
+**Minimax.** [Arama motoru](src/search/minimax.py) kökteki oyuncunun puanını en yüksek, rakibin ise en düşük yapacak hamleyi seçeceğini varsayar. Derinlik 4, iki oyuncunun toplam dört hamlesini kapsar. Oyun bitmişse kazanma veya kaybetme puanı kalan derinliğe göre hesaplanır. Beraberlik puanı sıfırdır. Derinlik sınırında oyun sürüyorsa [değerlendirme fonksiyonu](src/search/evaluator.py) merkez sütunu ve dört hücreden oluşan 69 olası dizilimi inceler.
 
----
+**Alpha-Beta.** [Budama algoritması](src/search/alphabeta.py) en yüksek puanı arayan oyuncu için alt sınırı (α), en düşük puanı arayan oyuncu için üst sınırı (β) günceller. `α ≥ β` olduğunda kalan kardeş dalların incelenmesi üst düğümdeki kararı değiştiremez. En az bir dal atlandıysa `cutoffs` sayacı bir artar.
 
-## 13. Project Scope
+**Hamle sıralaması.** Merkez öncelikli yöntem boş tahtada ekrandaki sütunları `4, 3, 5, 2, 6, 1, 7` sırasıyla inceler. Bunun [Python kodundaki](src/search/move_ordering.py) karşılığı `[3, 2, 4, 1, 5, 0, 6]` dizisidir. Ağırlıklı yöntemler her hamle için aşağıdaki özellikleri hesaplar.
 
-The project focuses strictly on:
+<details>
+<summary><strong>Yedi özellik ve sıralama puanı</strong></summary>
 
-- Classical adversarial game-tree search (Minimax and Alpha-Beta Pruning).
-- Static heuristic game-state evaluation.
-- Alpha-Beta search optimization via Move Ordering.
-- Feature-based Move Ordering with a 7-parameter weight representation.
-- Genetic Algorithm-based parameter optimization.
-- Controlled experimental performance analysis.
+| Sıra | Kodda kullanılan ad | Ölçülen özellik |
+| ---: | --- | --- |
+| 1 | `immediate_win` | Hamle oyunu hemen kazandırıyor mu? |
+| 2 | `immediate_block` | Rakibin hemen kazanabileceği bir hamle engelleniyor mu? |
+| 3 | `center_proximity` | Sütun merkeze ne kadar yakın? Merkezde 3, kenarlarda 0 puan alır. |
+| 4 | `open_three_created` | Hamle kaç açık üçlü oluşturuyor? |
+| 5 | `open_two_created` | Hamle kaç açık ikili oluşturuyor? |
+| 6 | `opponent_two_blocked` | Rakibin kaç açık ikilisi engelleniyor? |
+| 7 | `gives_opponent_win_above` | Bırakılan taşın hemen üstü rakibe kazanma fırsatı veriyor mu? |
 
-This project is **not** based on Neural Networks or Deep Learning.
+Her özelliğin değeri ilgili ağırlıkla çarpılır. Bu yedi çarpımın toplamı sıralama puanıdır. Hamleler yüksek puandan düşük puana doğru incelenir. Eşit sıralama puanlarında önceki sıra korunur. Bu puan, Minimax’in döndürdüğü `best_score` değerinden ayrı hesaplanır.
 
----
+</details>
 
-## 14. Documentation
+<a id="ga"></a>
 
-Detailed Turkish academic documentation for each completed stage is maintained under `docs/`:
+## 6. Genetik algoritma ve eğitim
 
-| Stage | Document | Scope |
-| :---: | :--- | :--- |
-| **Stage 2** | [`docs/requirements_analysis.md`](docs/requirements_analysis.md) | Requirements analysis, acceptance criteria, and evaluation metrics. |
-| **Stage 3** | [`docs/architecture_design.md`](docs/architecture_design.md) | Layered modular architecture, API contracts, and technical decisions. |
-| **Stage 4** | [`docs/game_engine.md`](docs/game_engine.md) | Connect Four board mechanics, local win detection, and engine validation. |
-| **Stage 8** | [`docs/genetic_algorithm.md`](docs/genetic_algorithm.md) | Real-coded Genetic Algorithm design, ablation (`D1–D4`), and frozen `D2 (seed=101)` weights. |
-| **Stage 9** | [`docs/experimental_evaluation.md`](docs/experimental_evaluation.md) | Independent 6-method benchmarks, 10-seed training replication, 10 ms budget, 400-game tournament, Bootstrap 95% CIs, and figures. |
+Genetik algoritma (GA), ortalama genişletilen düğüm sayısını azaltan ağırlıkları arar. D2 deneyinde popülasyon büyüklüğü 20, nesil sayısı 20, arama derinliği 3 olarak belirlenmiştir. Eğitimde 60, doğrulamada 30 konum kullanılmıştır. Canlı uygulama, eğitim tohumu `101` olan [sabit ağırlıkları](artifacts/member3_ga/ga_final_weights.json) yükler. Her hamlede eğitim tekrarlanmaz.
 
----
+Ağırlıklar Alpha-Beta’nın **hangi hamleyi önce inceleyeceğini** belirler. Yaprak değerlendirme fonksiyonu sabit kalır. Eşit puan alan birden fazla hamle varsa sıralamaya bağlı olarak farklı sütunlar seçilebilir.
 
-**EvoSearch AI — Exploring Evolutionary Optimization for More Efficient Game-Tree Search.**
+<details>
+<summary><strong>Ağırlıklar nasıl seçiliyor?</strong></summary>
+
+1. **Başlangıç.** Her kromozom yedi gerçek sayıdan oluşur. İlk popülasyonda elle belirlenmiş ağırlıklar, bunların değiştirilmiş türevleri ve sınırlar içinden rastgele seçilen adaylar bulunur.
+2. **Uygunluk.** Aday, Alpha-Beta içinde denenir. Ortalama genişletilen düğüm sayısı azaldıkça uygunluk yükselir. D2 yapılandırmasında eşitlik durumunda ziyaret edilen düğüm sayısı da dikkate alınır.
+3. **Yeni nesil.** Turnuva seçimiyle ebeveynler belirlenir. Aritmetik çaprazlama ağırlıkları birleştirir, Gauss mutasyonu çeşitliliği korur. En iyi iki aday bir sonraki nesle aktarılır.
+4. **Doğrulama.** Eğitim ve doğrulama verileriyle belirlenen ağırlıklar bağımsız testten önce sabitlenir. Test kümesinin sonuçlarına bakarak yeniden model seçilmez.
+
+[Kromozom](src/ga/chromosome.py) · [Uygunluk](src/ga/fitness.py) · [Genetik işlemler](src/ga/operators.py) · [Eğitim döngüsü](src/ga/genetic_algorithm.py)
+
+</details>
+
+<a id="mimari"></a>
+
+## 7. Sistem mimarisi ve API
+
+Aşağıdaki şema canlı hamle isteğinin, deneylerin ve kayıtlı sonuçların izlediği yolları gösterir.
+
+```mermaid
+flowchart TD
+    UI["React arayüzü"] -->|HTTP| API["FastAPI"]
+    API -->|Hamle geçmişi| Oyun["Oyun motoru"]
+    API -->|Hamle veya karşılaştırma| Calis["Deney çalıştırıcısı"]
+    API -->|Sonuçları oku| CSV["Analiz tabloları"]
+    Calis --> Arama["Minimax ve Alpha-Beta"]
+    Arama -->|Geçerli hamleler| Oyun
+    GA["Genetik algoritma"] -->|Eğitim| Agirlik["Sabit ağırlıklar"]
+    Agirlik -->|Hamle sıralaması| Arama
+    Calis -->|Deney kayıtları| Analiz["İstatistiksel analiz"]
+    Analiz --> CSV
+```
+
+Tarayıcı hamle geçmişini gönderir. Sunucu her istekte tahtayı Python oyun motoruyla yeniden kurar. Bu sayede iki tarayıcı oturumu aynı oyun durumunu paylaşmaz. Arayüz sütunları 1–7, Python ve API ise 0–6 arasında numaralandırır.
+
+| İstek | İşlev |
+| --- | --- |
+| `GET /api/health` | Sunucu durumunu, yöntemleri ve GA ağırlıklarının yüklenip yüklenmediğini bildirir. |
+| `POST /api/state` | Hamle geçmişini doğrular ve tahta durumunu döndürür. |
+| `POST /api/ai-move` | Seçilen yöntemin hamlesini uygular ve arama ölçümlerini döndürür. |
+| `POST /api/compare` | Altı yöntemi aynı konum ve derinlikte çalıştırır, sonuçları Minimax ile karşılaştırır. |
+| `GET /api/results` | Kayıtlı deney tablolarını CSV dosyalarından okur. |
+
+**Ölçümlerin anlamı.** Ziyaret edilen düğümler aramanın ulaştığı tüm konumlardır. Genişletilen düğüm sayısı, ziyaret edilen düğüm sayısından değerlendirilen yaprak sayısı çıkarılarak bulunur (`expanded_nodes = visited_nodes − evaluated_nodes`). `cutoffs` sayacı budama işlemlerini sayar. Tek bir budama birçok alt dalı atlayabilir.
+
+<a id="teknoloji"></a>
+
+## 8. Kullanılan teknolojiler
+
+**React, TypeScript ve Tailwind CSS** oyun ekranını oluşturur. **Recharts** sonuçları görselleştirir. **Vite** tarayıcı dosyalarını derler. **FastAPI** istekleri doğrular ve **Uvicorn** uygulamayı sunar. **NumPy** yeniden örneklemede, **pandas** ölçümleri gruplamada, **Matplotlib** grafik üretiminde ve **pytest** otomatik testlerde kullanılır.
+
+Kaynak kodunun sürüm geçmişi **Git** ile izlenir. **GitHub** kod incelemeleri ve ekip içi birleştirme istekleri için kullanılır.
+
+<a id="dizinler"></a>
+
+## 9. Proje dizin yapısı
+
+```text
+evolutionary-game-tree-expansion/
+├── artifacts/
+│   └── member3_ga/               # Eğitim verileri ve sabit GA ağırlıkları
+├── docs/
+│   ├── images/                   # Üç uygulama ekranı
+│   ├── requirements_analysis.md
+│   ├── architecture_design.md
+│   ├── game_engine.md
+│   ├── genetic_algorithm.md
+│   └── experimental_evaluation.md
+├── frontend/
+│   ├── src/
+│   │   ├── api/                  # FastAPI istemcisi
+│   │   ├── components/           # Tahta, taşlar ve ayarlar
+│   │   ├── pages/                # Oyun, Karşılaştırma ve Sonuçlar
+│   │   ├── styles/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.ts
+├── results/
+│   ├── datasets/                 # 60 test ve 6 geliştirme konumu
+│   ├── training/                 # On eğitim koşusunun kayıtları
+│   ├── runs/                     # Ham ölçümler ve maç kayıtları
+│   └── analysis/
+│       └── stage9_analysis_v1/   # Özet tablolar ve grafikler
+├── scripts/
+│   ├── member3_ga/
+│   └── start_ui.ps1
+├── src/
+│   ├── __init__.py
+│   ├── game/                     # Oyun motoru
+│   ├── search/                   # Arama ve hamle sıralaması
+│   ├── ga/                       # Genetik algoritma
+│   ├── experiments/              # Deneyler, analiz ve grafikler
+│   └── ui/                       # FastAPI uygulaması
+├── tests/
+│   ├── game/                     # 59 test
+│   ├── search/                   # 116 test
+│   ├── ga/                       # 67 test
+│   ├── experiments/              # 31 test
+│   ├── integration/              # 1 test
+│   └── ui/                       # 36 test
+├── .gitignore
+├── pytest.ini
+├── README.md
+├── requirements.txt
+└── requirements-ui.txt
+```
+
+<details>
+<summary><strong>Kaynak klasörlerine ve betiklere git</strong></summary>
+
+| Dizin | İçerik |
+| --- | --- |
+| [`frontend/`](frontend/) | Oyun, karşılaştırma ve deney sonuçları ekranları |
+| [`src/game/`](src/game/) | Tahta, geçerli hamleler ve oyun sonu denetimi |
+| [`src/search/`](src/search/) | Minimax, Alpha-Beta, değerlendirme ve hamle sıralaması |
+| [`src/ga/`](src/ga/) | Kromozomlar, uygunluk hesabı, seçilim, çaprazlama ve mutasyon |
+| [`src/experiments/`](src/experiments/) | Ölçüm, turnuva, istatistiksel analiz ve grafik üretimi |
+| [`src/ui/`](src/ui/) | FastAPI uç noktaları, istek doğrulama ve kayıtlı sonuçların okunması |
+| [`artifacts/member3_ga/`](artifacts/member3_ga/) | Eğitim verileri ve sabitlenmiş model ağırlıkları |
+| [`results/`](results/) | Test konumları, ham ölçümler, analiz tabloları ve grafikler |
+| [`tests/`](tests/) | Birim, bütünleştirme ve API testleri |
+| [`scripts/`](scripts/) | [Windows başlatma betiği](scripts/start_ui.ps1) ve deney araçları |
+
+</details>
+
+<a id="testler"></a>
+
+## 10. Testler ve deneylerin tekrarı
+
+Tam kurulumdan sonra proje ana klasöründe yeni bir terminal açın. Python testleri oyun kurallarını, arama doğruluğunu, genetik algoritmayı, deneyleri, katmanlar arası veri akışını ve web API’sini kapsar.
+
+| Windows PowerShell | Linux ve macOS | Amaç |
+| --- | --- | --- |
+| `.\.venv\Scripts\python.exe -m pytest -q` | `.venv/bin/python -m pytest -q` | 310 Python testini çalıştırır. |
+| `npm.cmd --prefix frontend run typecheck` | `npm --prefix frontend run typecheck` | TypeScript türlerini denetler. |
+| `npm.cmd --prefix frontend run build` | `npm --prefix frontend run build` | Web arayüzünü yeniden derler. |
+
+**Kısa deney.** Aşağıdaki PowerShell komutu üç geliştirme konumunda küçük bir deneme çalıştırır. Sonuçlar `results/smoke/` altına yazılır. Her çalıştırmada farklı bir kimlik kullanmak önceki sonuçları korur.
+
+```powershell
+$runId = "deneme_" + (Get-Date -Format "yyyyMMdd_HHmmss")
+.\.venv\Scripts\python.exe -m src.experiments.runner --run-id $runId
+```
+
+Yalnızca komut satırı deneyleri için [temel Python paketleri](requirements.txt) yeterlidir. Web arayüzü ve tam test paketi için [arayüz bağımlılıklarını](requirements-ui.txt) kurun. Uzun deneylerin ayarları ve yeniden üretim komutları [deney raporunda](docs/experimental_evaluation.md) yer alır.
+
+<details>
+<summary><strong>Kayıtlı ölçümlerden analiz ve grafik üretme</strong></summary>
+
+Bu komutlar depodaki ölçümleri okuyarak yeni bir analiz klasörü oluşturur. Oyun aramasını ve eğitimi tekrarlamaz. PowerShell’i proje ana klasöründe açın.
+
+```powershell
+$id = "analiz_" + (Get-Date -Format "yyyyMMdd_HHmmss")
+.\.venv\Scripts\python.exe -m src.experiments.analysis --analysis-id $id
+.\.venv\Scripts\python.exe -m src.experiments.plots --analysis-dir "results/analysis/$id"
+```
+
+Web arayüzündeki **Sonuçlar** sayfası kayıtlı `stage9_analysis_v1` klasörünü okumaya devam eder.
+
+</details>
+
+<details>
+<summary><strong>Tüm deneyleri yeni kimliklerle çalıştırma</strong></summary>
+
+Bu bölüm isteğe bağlıdır. Eğitim ve 400 maçlık turnuva zaman alır. Komutları aynı PowerShell oturumunda sırayla çalıştırın. Bir ölçüm başarısız olursa analizden önce hatayı giderin.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+$id = Get-Date -Format "yyyyMMdd_HHmmss"
+
+# On eğitim tohumu ve yeni ağırlıkların değerlendirilmesi
+& $py -m src.experiments.training --run-id "egitim_$id"
+& $py -m src.experiments.runner --mode multiseed_ga --weights-json "results/training/egitim_$id/trained_weights.json" --run-id "tohum_$id"
+
+# Sabit derinlik, toplam 10 ms süre bütçesi ve 400 maçlık turnuva
+& $py -m src.experiments.runner --mode full --run-id "sabit_$id"
+& $py -m src.experiments.depth_budget --mode full --run-id "sure_$id"
+& $py -m src.experiments.tournament --mode full --run-id "turnuva_$id"
+
+# Analiz için yalnızca bu oturumda üretilen klasörleri seçin
+$girdiler = @(
+    "--fixed-depth-dir", "results/runs/sabit_$id",
+    "--multiseed-eval-dir", "results/runs/tohum_$id",
+    "--training-dir", "results/training/egitim_$id",
+    "--depth-budget-dir", "results/runs/sure_$id",
+    "--tournament-dir", "results/runs/turnuva_$id",
+    "--analysis-id", "rapor_$id"
+)
+& $py -m src.experiments.analysis @girdiler
+& $py -m src.experiments.plots --analysis-dir "results/analysis/rapor_$id"
+```
+
+</details>
+
+<a id="sonuclar"></a>
+
+## 11. Deneysel sonuçlar
+
+Test kümesinde oyunun başlangıç, orta ve son aşamalarından 20’şer konum bulunur. Bu 60 konum eğitim ve doğrulama için kullanılmamıştır. Her yöntem aynı konumlarda 3 ve 4 hamle ileriye bakacak şekilde sınanmıştır. Zaman ölçümlerinde önce her konum için tekrarların ortancası, ardından konumlar arasındaki ortalama alınmıştır.
+
+Test konumlarının üretim tohumu `20260` olarak sabitlendi. Rastgele sıralamada `7001–7010` aralığındaki on tohum kullanıldı. Isınma turundan sonra beş zaman ölçümü yapıldı. Bu tekrarlar ayrı test konumları olarak sayılmadı.
+
+**Doğruluk.** Ana deneydeki 1.800 karşılaştırma ve on eğitim tohumuyla yapılan 1.200 ek karşılaştırma Minimax puanıyla uyumluydu. Ana deneydeki 216 karşılaştırmada farklı bir sütun seçildi. Bu hamlelerin aynı puanı verdiği ayrıca doğrulandı. [Doğruluk kayıtları](results/analysis/stage9_analysis_v1/correctness_audit_summary.csv)
+
+### Derinlik 4 · 60 test konumunun ortalaması
+
+| Yöntem | Genişletilen düğüm | Arama süresi (ms) |
+| --- | ---: | ---: |
+| Minimax | 282,27 | 82,72 |
+| Alpha-Beta | 134,17 | 21,18 |
+| Rastgele Sıralama | 118,23 | 17,66 |
+| Merkez Öncelikli | 89,10 | 10,80 |
+| Elle Ayarlanmış | 60,67 | 7,61 |
+| **GA + Alpha-Beta** | **60,33** | **6,71** |
+
+**Sistemin toplam kazancı.** GA destekli Alpha-Beta, Minimax’e göre ortalama **%78,63 daha az düğüm** genişletti. Ölçülen hızlanma **12,32 kat** oldu. Bu karşılaştırma budama ve hamle sıralamasının birleşik etkisini gösterir. Süreler kullanılan bilgisayara ve sistem yüküne bağlıdır.
+
+**Öğrenilen ağırlıkların ek katkısı.** Aynı yedi özelliği kullanan elle ayarlanmış yönteme göre düğüm sayısındaki azalma **%0,55** oldu. %95 güven aralığı **−%2,40 ile +%3,62** arasında kaldı. Aralık sıfırı içerdiği için bu örneklemde öğrenilen ağırlıkların düğüm sayısı açısından üstünlüğü gösterilemedi.
+
+![Derinlik 3 ve 4 için genişletilen düğüm sayıları ve arama süreleri](results/analysis/stage9_analysis_v1/plots/fig1_nodes_and_time_by_depth.png)
+
+<details>
+<summary><strong>Her iki derinlikte altı yöntemin ortalamaları ve güven aralıkları</strong></summary>
+
+Her satırda ortalama ve parantez içinde %95 güven aralığı yer alır. Son sütun hamle sıralamasına ayrılan tahmini süre payını gösterir. Güven aralıkları doğrudan [ölçüm tablosundan](results/analysis/stage9_analysis_v1/summary_by_algorithm_depth.csv) alınmıştır.
+
+| Derinlik | Yöntem | Düğüm sayısı | Süre (ms) | Sıralama payı |
+| ---: | --- | ---: | ---: | ---: |
+| 3 | Minimax | 44,93 (42,98–46,83) | 14,47 (13,52–15,43) | %0,00 |
+| 3 | Alpha-Beta | 29,90 (27,82–31,93) | 5,45 (4,89–6,01) | %0,00 |
+| 3 | Rastgele Sıralama | 28,21 (26,65–29,78) | 5,45 (5,02–5,88) | %1,69 |
+| 3 | Merkez Öncelikli | 23,77 (22,22–25,33) | 4,10 (3,66–4,56) | %1,09 |
+| 3 | Elle Ayarlanmış | 18,18 (16,78–19,57) | 3,82 (3,33–4,33) | %17,97 |
+| 3 | GA + Alpha-Beta | 18,12 (16,73–19,53) | 3,22 (2,83–3,62) | %20,30 |
+| 4 | Minimax | 282,27 (266,82–298,33) | 82,72 (77,06–88,15) | %0,00 |
+| 4 | Alpha-Beta | 134,17 (122,05–145,97) | 21,18 (18,58–23,94) | %0,00 |
+| 4 | Rastgele Sıralama | 118,23 (109,29–127,03) | 17,66 (16,01–19,31) | %2,19 |
+| 4 | Merkez Öncelikli | 89,10 (81,35–97,20) | 10,80 (9,39–12,26) | %1,17 |
+| 4 | Elle Ayarlanmış | 60,67 (54,37–66,88) | 7,61 (6,71–8,53) | %29,37 |
+| 4 | GA + Alpha-Beta | 60,33 (54,17–66,35) | 6,71 (5,94–7,51) | %37,61 |
+
+</details>
+
+<details>
+<summary><strong>Derinlik 4’te GA destekli aramanın beş yöntemle karşılaştırılması</strong></summary>
+
+Düğüm azalması, 100 × (1 − GA ile genişletilen toplam düğüm sayısı / karşılaştırılan yöntemle genişletilen toplam düğüm sayısı) olarak hesaplanır. Pozitif sonuç daha az, negatif sonuç daha fazla düğüm genişletildiğini gösterir. Hızlanma, karşılaştırılan yöntemin toplam arama süresinin GA destekli yöntemin toplam süresine oranıdır.
+
+| Karşılaştırılan yöntem | Düğüm azalması | %95 güven aralığı | Hızlanma |
+| --- | ---: | ---: | ---: |
+| Minimax | %78,63 | +%76,91 ile +%80,52 | 12,32× |
+| Alpha-Beta | %55,03 | +%50,81 ile +%59,18 | 3,15× |
+| Rastgele Sıralama | %48,97 | +%44,99 ile +%52,92 | 2,63× |
+| Merkez Öncelikli | %32,29 | +%25,58 ile +%38,95 | 1,61× |
+| Elle Ayarlanmış | %0,55 | −%2,40 ile +%3,62 | 1,13× |
+
+Konumlar oyun aşamasına göre gruplandı. Yöntemler aynı konumda eşleştirilerek 5.000 kez yeniden örneklendi. Derinlik 4’te elle ayarlanmış yönteme karşı GA 15 konumda daha az, 13 konumda daha fazla düğüm genişletti. 32 konumda sonuç eşitti.
+
+[Eşleştirilmiş ölçümler](results/analysis/stage9_analysis_v1/ga_paired_comparisons_by_depth.csv) · [Oyun aşamalarına göre grafik](results/analysis/stage9_analysis_v1/plots/fig2_ga_vs_handcrafted_by_phase.png)
+
+</details>
+
+<details>
+<summary><strong>Eğitim maliyeti ve on farklı tohumun etkisi</strong></summary>
+
+Eğitim, tohum başına ortalama **84,76 ± 5,89 saniye** sürdü. `101` tohumuyla üretilen yedi ağırlık, depodaki kayıtla tam olarak eşleşti. Oyun sırasında arama, hamle sıralaması dâhil ortalama 3. derinlikte 3,22 ms, 4. derinlikte 6,71 ms sürdü. Ağırlıkların dosyadan yüklenmesi bu ölçüme dâhil edilmedi.
+
+| Elle ayarlanmış yönteme göre düğüm azalması | Derinlik 3 | Derinlik 4 |
+| --- | ---: | ---: |
+| Sabit model, 60 konum | +%0,37 | +%0,55 |
+| Sabit model için %95 güven aralığı | −%2,64 ile +%3,19 | −%2,40 ile +%3,62 |
+| On tohumun ortalaması ± standart sapma | −%0,27 ± %0,45 | +%0,04 ± %0,43 |
+| On tohum için %95 güven aralığı | −%0,52 ile −%0,01 | −%0,22 ile +%0,27 |
+| Daha az düğüm genişleten tohum sayısı | 2/10 | 4/10 |
+
+İlk karşılaştırmada model sabit tutulup konumlar yeniden örneklenir. İkincisinde aynı 60 konum üzerinde farklı eğitim tohumlarının etkisi ölçülür. Derinlik 3’te on tohumun ortalama farkı hafifçe elle ayarlanmış yöntem lehinedir.
+
+[Tohumlara göre özet](results/analysis/stage9_analysis_v1/multiseed_ga_summary.csv) · [Eğitim grafiği](results/analysis/stage9_analysis_v1/plots/fig5_ga_training_convergence.png)
+
+</details>
+
+<details>
+<summary><strong>10 ms süre bütçesi ve 400 maçlık turnuva</strong></summary>
+
+**10 ms süre bütçesi.** Arama derinliği birer hamle artırılır. Her derinlikte harcanan zaman aynı bütçeden düşülür. Bütçe içinde tamamlanan son derinliğin ortalaması Minimax için 2,25, rastgele sıralama için 3,03, Alpha-Beta için 3,10, merkez öncelikli yöntem için 3,53, GA için 3,97 ve elle ayarlanmış yöntem için 4,02 oldu.
+
+**400 maçlık turnuva.** Derinlik 4’te 40 açılışın her biri beş rakibe karşı iki kez oynandı. İkinci maçta oyuncular renk değiştirdi. Galibiyet bir puan, beraberlik yarım puan değerindedir. Güven aralığı hesaplanırken aynı açılışın iki maçı birlikte örneklendi.
+
+| Rakip | GA galibiyet / beraberlik / mağlubiyet | GA puan oranı | %95 güven aralığı |
+| --- | ---: | ---: | ---: |
+| Elle Ayarlanmış | 33 / 19 / 28 | %53,12 | %48,12–%58,75 |
+| Merkez Öncelikli | 29 / 21 / 30 | %49,38 | %43,12–%55,62 |
+| Rastgele Sıralama | 32 / 21 / 27 | %53,12 | %46,88–%59,38 |
+| Alpha-Beta | 34 / 16 / 30 | %52,50 | %46,25–%58,75 |
+| Minimax | 34 / 16 / 30 | %52,50 | %46,25–%58,75 |
+
+Beş güven aralığının tamamı %50’yi içerir. Bu örneklemde belirgin bir üstünlük gözlenmedi. Oyun güçlerinin tam eşit olduğu sonucu çıkarılamaz.
+
+[Derinlik ölçümleri](results/analysis/stage9_analysis_v1/depth_budget_analysis.csv) · [Derinlik grafiği](results/analysis/stage9_analysis_v1/plots/fig3_achievable_depth_10ms.png) · [Turnuva tablosu](results/analysis/stage9_analysis_v1/tournament_analysis.csv) · [Turnuva grafiği](results/analysis/stage9_analysis_v1/plots/fig4_tournament_results_d4.png)
+
+</details>
+
+<a id="sinirlar"></a>
+
+## 12. Kapsam ve sınırlamalar
+
+Proje klasik iki oyunculu oyun ağacı aramasına ve yedi doğrusal ağırlığın evrimsel optimizasyonuna odaklanır. Sinir ağı veya derin öğrenme kullanılmaz.
+
+- **Genelleme.** Eğitim sırasında doğrulama kümesinde görülen ortalama %4,00 iyileşme bağımsız test kümesinde aynı düzeyde tekrarlanmadı. Güçlü başlangıç ağırlıkları, sınırlı örneklem veya aşırı uyum olası açıklamalardır. Bu deney nedenleri birbirinden ayırmaz.
+- **Süre.** Yedi özelliği hesaplamak zaman alır. Daha az düğüm açmak her konumda hızlanmayı garanti etmez. Küçük süre farkları sistem yükünden de etkilenebilir.
+- **Derinlik.** Sabit derinlik deneyleri 3 ve 4 ile sınırlıdır. 10 ms deneyinde başlamış bir arama çağrısı kesilmez. Bütçeyi aşan çağrı tamamlanır, süre aşımı kaydedilir ve o derinlik başarı olarak sayılmaz.
+- **Karşılaştırma kapsamı.** Rastgele sıralama deneyinde hamlelerin sırası karıştırılır. Alternatif ağırlık optimizasyon yöntemleriyle karşılaştırma yapılmamıştır.
+
+<a id="ekip"></a>
+
+## 13. Proje ekibi ve iş bölümü
+
+| Ekip üyesi | Sorumluluk |
+| --- | --- |
+| **Fatih** | Connect Four oyun motoru, kurallar, tahta yönetimi ve oyun testleri |
+| **Raha** | Minimax, Alpha-Beta, değerlendirme fonksiyonu, hamle sıralaması ve arama testleri |
+| **Roula** | Genetik algoritma, eğitim verileri, uygunluk ölçümü ve ağırlık optimizasyonu |
+| **Mohamad** | Deney tasarımı, performans ölçümü, istatistiksel analiz, web arayüzü ve sistem bütünleştirmesi |
+
+Ekip her bileşeni ayrı bir Git dalında geliştirir. Değişiklikler GitHub üzerinden incelenir ve birim testleri ile bütünleştirme testlerinden sonra `main` dalına alınır.
+
+<a id="belgeler"></a>
+
+## 14. Teknik belgeler
+
+| Aşama | Belge | İçerik |
+| ---: | --- | --- |
+| 2 | [Gereksinim analizi](docs/requirements_analysis.md) | Proje hedefleri ve kabul ölçütleri |
+| 3 | [Mimari tasarım](docs/architecture_design.md) | Katmanlar ve bileşenler arası veri akışı |
+| 4 | [Oyun motoru](docs/game_engine.md) | Oyun kuralları, hamle doğrulama ve testler |
+| 8 | [Genetik algoritma](docs/genetic_algorithm.md) | Kromozom, uygunluk, eğitim ve ağırlık seçimi |
+| 9 | [Deneysel değerlendirme](docs/experimental_evaluation.md) | Deney düzeni, istatistiksel yöntemler ve grafikler |
+| 10 | [Web arayüzü ve uygulama turu](#demo) | Oyun, canlı karşılaştırma ve kayıtlı sonuçlar |

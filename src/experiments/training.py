@@ -1,10 +1,10 @@
-"""Reproducible multi-seed GA training replication and convergence logging (Stage 9, Step 7).
+"""Tekrarlanabilir çoklu-tohum GA eğitim çoğaltımı ve yakınsama günlüğü (Aşama 9, Adım 7).
 
-Uses ONLY the original Stage 8 training and validation splits from
-``artifacts/member3_ga/dataset_8d_60_30_45.json`` with the documented ``D2``
-hyperparameters. Never uses ``ds.test`` or the Stage 9 held-out test set for
-training or model selection, and saves all outputs exclusively under
-``results/training/<run_id>/``.
+YALNIZCA ``artifacts/member3_ga/dataset_8d_60_30_45.json`` içindeki özgün Aşama 8
+eğitim ve doğrulama bölümlerini, belgelendirilmiş ``D2`` hiperparametreleriyle
+kullanır. Eğitim veya model seçimi için asla ``ds.test`` ya da Aşama 9 ayrılmış
+(held-out) test kümesini kullanmaz; tüm çıktıları yalnızca
+``results/training/<run_id>/`` altına kaydeder.
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ def _default_repo_root() -> Path:
 
 
 def build_d2_ga_config(seed: int = FROZEN_GA_TRAINING_SEED) -> GAConfig:
-    """Return the exact documented Stage 8.D D2 GAConfig from docs/genetic_algorithm.md."""
+    """docs/genetic_algorithm.md içindeki belgelendirilmiş Aşama 8.D D2 GAConfig ayarlarını döndürür."""
     return GAConfig(
         population_size=20,
         generations=20,
@@ -142,7 +142,7 @@ def run_multi_seed_training_replication(
     cli_command: Sequence[str] | None = None,
     verbose: bool = True,
 ) -> dict[str, Any]:
-    """Run independent GA training seeds on original train/val splits and save all convergence logs."""
+    """Özgün eğitim/doğrulama bölümleri üzerinde bağımsız GA eğitim tohumlarını çalıştırır ve tüm yakınsama günlüklerini kaydeder."""
     t_overall = time.perf_counter()
     if not seeds:
         raise ValueError("seeds must be non-empty.")
@@ -166,7 +166,7 @@ def run_multi_seed_training_replication(
         ds_file_sha = compute_file_sha256(ds_path)
         ds_seed = ds.dataset_seed
 
-    # Strictly guard against any 'test' split position entering training/validation
+    # Herhangi bir 'test' bölümü pozisyonunun eğitim/doğrulama verisine girmesini kesin olarak engelle
     for label, split_items in (("train", train_positions), ("validation", val_positions)):
         for pos in split_items:
             if pos.split == "test":
@@ -261,6 +261,7 @@ def run_multi_seed_training_replication(
         max_abs_diff = max(abs(a - b) for a, b in zip(w_vec, frozen_vec))
         exact_match = w_vec == frozen_vec
 
+        # Tohum 101 için üretilen ağırlıkların dondurulmuş D2 referans vektörüyle birebir eşleştiğini kaydet
         if seed == FROZEN_GA_TRAINING_SEED:
             seed_101_check = {
                 "seed": seed,
@@ -337,7 +338,7 @@ def run_multi_seed_training_replication(
                 flush=True,
             )
 
-        # Flush incrementally after each seed so partial progress is safely preserved on disk
+        # Her tohumdan sonra diske kademeli olarak yaz; böylece kısmi ilerleme güvenle korunur
         with gen_csv_path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(GENERATION_HISTORY_FIELDNAMES))
             writer.writeheader()
@@ -411,7 +412,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point to replicate multi-seed D2 GA training and log convergence."""
+    """Çoklu-tohum D2 GA eğitimini çoğaltmak ve yakınsama verilerini kaydetmek için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     cli_cmd = (
         ["python", "-m", "src.experiments.training", *list(argv)]

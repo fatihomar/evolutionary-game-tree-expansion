@@ -1,4 +1,4 @@
-"""Unit tests for Step 6 CLI batch runner, CSV schema, reproducibility, and safety."""
+"""Adım 6 CLI toplu çalıştırıcısı, CSV şeması, tekrarlanabilirlik ve güvenlik için birim testleri."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_smoke_run_writes_expected_rows_metadata_and_reproduces_deterministicall
         measure_overhead=False,
     )
 
-    # 3 positions * 2 depths * (5 deterministic + 2 random seeds = 7 runners) * 2 repeats = 84 rows
+    # 3 pozisyon * 2 derinlik * (5 deterministik + 2 rastgele seed = 7 çalıştırıcı) * 2 tekrar = 84 satır
     assert meta1["status"] == "COMPLETED"
     assert meta1["verification"]["expected_raw_rows"] == 84
     assert meta1["verification"]["actual_raw_rows"] == 84
@@ -71,12 +71,12 @@ def test_smoke_run_writes_expected_rows_metadata_and_reproduces_deterministicall
     assert tuple(rows1[0].keys()) == ROW_FIELDNAMES
     assert tuple(corr_rows[0].keys()) == CORRECTNESS_FIELDNAMES
     assert tuple(ov_rows[0].keys()) == OVERHEAD_FIELDNAMES
-    # 3 positions * 2 depths * 7 runners = 42 verification rows
+    # 3 pozisyon * 2 derinlik * 7 çalıştırıcı = 42 doğrulama satırı
     assert len(corr_rows) == 42
-    # 2 depths * 7 runners = 14 overhead diagnostic rows
+    # 2 derinlik * 7 çalıştırıcı = 14 ek yük (overhead) tanılama satırı
     assert len(ov_rows) == 14
 
-    # Check units and exact deterministic reproducibility across smoke_a vs smoke_b (excluding run_id & elapsed_ms)
+    # Birimleri ve smoke_a ile smoke_b arasındaki birebir deterministik tekrarlanabilirliği kontrol et (run_id ve elapsed_ms hariç)
     def _det_map(rows: list[dict[str, str]]) -> dict[tuple[str, ...], tuple[str, ...]]:
         out: dict[tuple[str, ...], tuple[str, ...]] = {}
         for r in rows:
@@ -195,7 +195,7 @@ def test_multiseed_ga_evaluation_runs_separately_and_verifies_equivalence(tmp_pa
     )
     meta = json.loads((tmp_path / "ms_check" / "metadata.json").read_text(encoding="utf-8"))
     assert meta["status"] == "COMPLETED"
-    assert meta["verification"]["actual_raw_rows"] == 8  # 2 pos * 1 depth * 2 models * 2 repeats
+    assert meta["verification"]["actual_raw_rows"] == 8  # 2 poz * 1 derinlik * 2 model * 2 tekrar
     assert meta["verification"]["all_scores_match_minimax"] is True
     assert meta["verification"]["all_moves_legal_and_optimal"] is True
     assert meta["environment"]["experiments_code_sha256"] is not None

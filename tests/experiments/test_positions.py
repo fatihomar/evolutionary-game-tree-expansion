@@ -1,4 +1,4 @@
-"""Tests for independent Stage 9 benchmark and dev position generation."""
+"""Bağımsız Aşama 9 kıyaslama ve geliştirme pozisyonu üretimi testleri."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ def test_collect_excluded_canonical_keys_audits_prior_artifacts_without_writing(
     prior_bench = repo_root / "artifacts" / "member3_ga" / "benchmark_positions_60.json"
     existed_before = prior_bench.exists()
 
+    # Önceki yapay olguların salt okunur denetimini yapar; eksikse prior benchmark bellekte yeniden üretilir
     audit = collect_excluded_canonical_keys(repo_root=repo_root, include_reconstructed_prior_benchmark=True)
 
     assert prior_bench.exists() is existed_before
@@ -83,7 +84,7 @@ def test_validate_position_set_rejects_horizontal_mirror_leakage() -> None:
     for c in mirrored_moves:
         mirrored_game.make_move(c)
 
-    # Mirror shares the exact same canonical key with active player
+    # Ayna görüntü, aktif oyuncuyla birlikte birebir aynı kanonik anahtarı paylaşır
     assert canonical_board_key(game) == canonical_board_key(mirrored_game)
 
     audit_excluded = {canonical_board_key(mirrored_game)}
@@ -96,7 +97,7 @@ def test_validate_position_set_rejects_horizontal_mirror_leakage() -> None:
     )
     validate_position_set(pos_set, excluded_keys=audit_excluded, expected_count=3)
 
-    # Now explicitly verify validate_position_set catches a mirrored overlap
+    # Şimdi validate_position_set'in ayna çakışmasını yakaladığını açıkça doğrula
     first = pos_set.positions[0]
     first_mirror_moves = tuple(COLS - 1 - c for c in first.moves)
     mirror_game = ConnectFourGame(starting_player=first.starting_player)

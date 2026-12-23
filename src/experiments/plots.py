@@ -1,8 +1,9 @@
-"""Turkish academic Matplotlib visualizations for EvoSearch AI (Stage 9, Step 12).
+"""EvoSearch AI için Türkçe akademik Matplotlib görselleştirmeleri (Aşama 9, Adım 12).
 
-Reads ONLY precomputed Stage 11 analysis CSV files (never re-runs search or GA)
-and produces high-resolution (200 DPI) PNG figures with consistent colors,
-separated depths, Turkish academic titles/labels, explicit units, and 95% CIs.
+YALNIZCA önceden hesaplanmış Aşama 11 analiz CSV dosyalarını okur (aramayı veya
+GA'yı asla yeniden çalıştırmaz) ve tutarlı renkler, ayrılmış derinlikler, Türkçe
+akademik başlık/etiketler, açık birimler ve %95 CI ile yüksek çözünürlüklü
+(200 DPI) PNG şekilleri üretir.
 """
 
 from __future__ import annotations
@@ -78,7 +79,7 @@ def _configure_style() -> None:
 
 
 def plot_nodes_and_time_by_depth(summary_df: pd.DataFrame, out_path: Path, dpi: int = DEFAULT_DPI) -> Path:
-    """Figure 1: Expanded nodes and search runtime by algorithm, with Depth 3 and Depth 4 separated."""
+    """Şekil 1: Derinlik 3 ve Derinlik 4 ayrı olacak şekilde algoritmaya göre genişletilen düğümler ve arama süresi."""
     _configure_style()
     depths = sorted(summary_df["depth"].unique())
     if len(depths) != 2:
@@ -93,9 +94,10 @@ def plot_nodes_and_time_by_depth(summary_df: pd.DataFrame, out_path: Path, dpi: 
     for col_idx, depth_val in enumerate(depths):
         dsub = summary_df[summary_df["depth"] == depth_val].set_index("algorithm").loc[algos]
 
-        # Row 0: Expanded Nodes
+        # Satır 0: Genişletilen Düğümler
         ax_n = axes[0, col_idx]
         means = dsub["expanded_mean"].to_numpy(dtype=float)
+        # Asimetrik %95 Bootstrap CI hata çubuklarını negatif değer olmayacak şekilde kırp
         lo = np.maximum(0.0, means - dsub["expanded_ci95_low"].to_numpy(dtype=float))
         hi = np.maximum(0.0, dsub["expanded_ci95_high"].to_numpy(dtype=float) - means)
         bars_n = ax_n.bar(
@@ -127,7 +129,7 @@ def plot_nodes_and_time_by_depth(summary_df: pd.DataFrame, out_path: Path, dpi: 
                 fontweight="bold",
             )
 
-        # Row 1: Search Runtime (ms)
+        # Satır 1: Arama Süresi (ms)
         ax_t = axes[1, col_idx]
         t_means = dsub["elapsed_ms_mean"].to_numpy(dtype=float)
         t_lo = np.maximum(0.0, t_means - dsub["elapsed_ms_ci95_low"].to_numpy(dtype=float))
@@ -182,7 +184,7 @@ def plot_ga_vs_handcrafted_by_phase(
     out_path: Path,
     dpi: int = DEFAULT_DPI,
 ) -> Path:
-    """Figure 2: Zoomed comparison of GA Frozen vs Handcrafted across game phases per depth."""
+    """Şekil 2: Her derinlikte oyun fazları boyunca GA Frozen ve Handcrafted yöntemlerinin yakın plan karşılaştırması."""
     _configure_style()
     depths = sorted(ga_vs_hc_phase_df["depth"].unique())
     phases = ["early", "midgame", "late"]
@@ -293,7 +295,7 @@ def plot_ga_vs_handcrafted_by_phase(
 
 
 def plot_achievable_depth_10ms(depth_df: pd.DataFrame, out_path: Path, dpi: int = DEFAULT_DPI) -> Path:
-    """Figure 3: Achievable search depth and d>=3 / d>=4 reach rates under unified 10 ms budget."""
+    """Şekil 3: Tekdüze 10 ms bütçe altında ulaşılabilir arama derinliği ve d>=3 / d>=4 ulaşma oranları."""
     _configure_style()
     algos = [a for a in ALGORITHMS if a in set(depth_df["algorithm"])]
     dsub = depth_df.set_index("algorithm").loc[algos]
@@ -303,7 +305,7 @@ def plot_achievable_depth_10ms(depth_df: pd.DataFrame, out_path: Path, dpi: int 
     colors = [ALGO_COLORS[a] for a in algos]
     labels = [ALGO_LABELS_TR[a] for a in algos]
 
-    # Left: Mean achievable depth with 95% CI
+    # Sol: %95 CI ile ortalama ulaşılabilir derinlik
     means = dsub["achieved_depth_mean"].to_numpy(dtype=float)
     lo = np.maximum(0.0, means - dsub["achieved_depth_ci95_low"].to_numpy(dtype=float))
     hi = np.maximum(0.0, dsub["achieved_depth_ci95_high"].to_numpy(dtype=float) - means)
@@ -335,7 +337,7 @@ def plot_achievable_depth_10ms(depth_df: pd.DataFrame, out_path: Path, dpi: int 
             fontweight="bold",
         )
 
-    # Right: % reaching d >= 3 and d >= 4
+    # Sağ: d >= 3 ve d >= 4 eşiklerine ulaşma yüzdesi
     w = 0.36
     p3 = dsub["pct_reaching_d3_plus"].to_numpy(dtype=float)
     p4 = dsub["pct_reaching_d4_plus"].to_numpy(dtype=float)
@@ -375,7 +377,7 @@ def plot_achievable_depth_10ms(depth_df: pd.DataFrame, out_path: Path, dpi: int 
 
 
 def plot_tournament_results(tournament_df: pd.DataFrame, out_path: Path, dpi: int = DEFAULT_DPI) -> Path:
-    """Figure 4: 400-game swapped-role tournament W/D/L and Score Rate with paired-opening 95% CIs."""
+    """Şekil 4: 400 maçlık rol değişimli turnuva G/B/M dağılımı ve çift-açılış %95 CI ile Skor Oranı."""
     _configure_style()
     opp_order = [o for o in ("handcrafted", "center_first", "random_ordering", "alphabeta_default", "minimax") if o in set(tournament_df["opponent"])]
     tsub = tournament_df.set_index("opponent").loc[opp_order]
@@ -384,7 +386,7 @@ def plot_tournament_results(tournament_df: pd.DataFrame, out_path: Path, dpi: in
     x = np.arange(len(opp_order))
     opp_labels = [f"vs\n{ALGO_SHORT_TR[o]}" for o in opp_order]
 
-    # Left: Stacked W/D/L out of 80 games
+    # Sol: 80 maç üzerinden yığılmış G/B/M dağılımı
     wins = tsub["ga_wins"].to_numpy(dtype=float)
     draws = tsub["draws"].to_numpy(dtype=float)
     losses = tsub["ga_losses"].to_numpy(dtype=float)
@@ -403,7 +405,7 @@ def plot_tournament_results(tournament_df: pd.DataFrame, out_path: Path, dpi: in
         ax1.text(i, wins[i] + draws[i] / 2.0, f"{int(draws[i])}", ha="center", va="center", color="#222222", fontweight="bold", fontsize=8.5)
         ax1.text(i, wins[i] + draws[i] + losses[i] / 2.0, f"{int(losses[i])}", ha="center", va="center", color="white", fontweight="bold", fontsize=8.8)
 
-    # Right: Score rate with paired-opening 95% CI and 50% parity line
+    # Sağ: Çift-açılış %95 CI ve %50 eşitlik çizgisi ile skor oranı
     sr = tsub["score_rate_pct"].to_numpy(dtype=float)
     sr_lo = np.maximum(0.0, sr - tsub["score_rate_ci95_low_pct"].to_numpy(dtype=float))
     sr_hi = np.maximum(0.0, tsub["score_rate_ci95_high_pct"].to_numpy(dtype=float) - sr)
@@ -460,7 +462,7 @@ def plot_ga_training_convergence(
     default_fitness_ref: float = DEFAULT_TRAIN_FITNESS_REF,
     dpi: int = DEFAULT_DPI,
 ) -> Path:
-    """Figure 5: Real GA convergence curve across generations 0..20 from 10 independent training seeds."""
+    """Şekil 5: 10 bağımsız eğitim tohumundan elde edilen 0..20 nesilleri boyunca gerçek GA yakınsama eğrisi."""
     _configure_style()
     csub = conv_df.sort_values("generation")
     gens = csub["generation"].to_numpy(dtype=int)
@@ -499,7 +501,7 @@ def plot_ga_training_convergence(
     y_high = float(np.max(bf_hi))
     ax.set_ylim(y_low - 0.08, y_high + 0.14)
 
-    # Annotate Gen 0 and Gen 20 cleanly in open whitespace
+    # Nesil 0 ve Nesil 20 değerlerini boş alana temiz şekilde işaretle
     ax.annotate(
         f"Nesil 0: {bf_m[0]:.2f}",
         xy=(gens[0], bf_m[0]),
@@ -532,7 +534,7 @@ def generate_all_plots(
     plots_subdir: str = "plots",
     dpi: int = DEFAULT_DPI,
 ) -> dict[str, str]:
-    """Generate all Stage 9 Turkish Matplotlib figures from Stage 11 analysis CSV outputs."""
+    """Aşama 11 analiz CSV çıktılarından tüm Aşama 9 Türkçe Matplotlib grafiklerini üretir."""
     base = Path(analysis_dir)
     out_dir = base / plots_subdir
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -581,7 +583,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point to generate all Stage 9 Turkish Matplotlib plots."""
+    """Tüm Aşama 9 Türkçe Matplotlib grafiklerini üretmek için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     generated = generate_all_plots(analysis_dir=args.analysis_dir, dpi=args.dpi)
     print(json.dumps(generated, indent=2))

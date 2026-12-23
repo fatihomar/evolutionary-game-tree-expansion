@@ -70,14 +70,14 @@ def test_immediate_win_and_immediate_block_features_both_players(starting_player
     # Aktif oyuncunun (5,0), (5,1), (5,2) taşları var -> sütun 3 anlık kazanma
     win_game = _build_game(starting_player, (0, 6, 1, 6, 2, 5))
     f_win = extract_move_features(win_game, 3)
-    assert f_win[0] == 1  # immediate_win
-    assert f_win[1] == 0  # immediate_block
+    assert f_win[0] == 1  # anlık kazanma (immediate_win)
+    assert f_win[1] == 0  # anlık engelleme (immediate_block)
 
     # Rakibin (5,0), (5,1), (5,2) taşları var -> sıradaki oyuncu için sütun 3 anlık engelleme
     block_game = _build_game(starting_player, (0, 6, 1, 6, 2))
     f_block = extract_move_features(block_game, 3)
     assert f_block[0] == 0
-    assert f_block[1] == 1  # immediate_block
+    assert f_block[1] == 1  # anlık engelleme (immediate_block)
 
 
 def test_created_and_blocked_features_are_strictly_local_to_candidate_cell() -> None:
@@ -112,7 +112,7 @@ def test_gives_opponent_win_above_feature_and_top_row_boundary() -> None:
 
     f_gift = extract_move_features(game, 3)
     assert f_gift[0] == 0  # immediate_win yok
-    assert f_gift[6] == 1  # gives_opponent_win_above
+    assert f_gift[6] == 1  # rakibe üstten kazanma fırsatı (gives_opponent_win_above)
     assert score_move(game, 3, DEFAULT_WEIGHTS) < score_move(game, 4, DEFAULT_WEIGHTS)
 
     # Üst satır (row == 0) sınır testi: sütun 0'da 5 taş varken 6. taş row=0'a iner -> üst hücre yok (0)

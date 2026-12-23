@@ -48,14 +48,14 @@ def _alphabeta(
     counters: list[int],
     move_orderer: MoveOrderer | None,
 ) -> int:
-    counters[0] += 1  # visited_nodes
+    counters[0] += 1  # ziyaret edilen düğümler
 
     if game.is_terminal():
-        counters[1] += 1  # evaluated_nodes
+        counters[1] += 1  # değerlendirilen düğümler
         return evaluate_terminal(game, root_player, remaining_depth)
 
     if remaining_depth == 0:
-        counters[1] += 1  # evaluated_nodes
+        counters[1] += 1  # değerlendirilen düğümler
         return evaluate_board(game, root_player)
 
     legal_moves = _apply_move_ordering(game, game.get_legal_moves(), move_orderer)
@@ -84,8 +84,9 @@ def _alphabeta(
             if best_value > alpha:
                 alpha = best_value
             if alpha >= beta:
+                # Yalnızca incelenmeden atlanan en az bir kardeş hamle varsa gerçek budama sayılır
                 if idx < last_idx:
-                    counters[2] += 1  # cutoffs
+                    counters[2] += 1  # budama sayısı
                 break
         assert best_value is not None
         return best_value
@@ -112,8 +113,9 @@ def _alphabeta(
         if best_value < beta:
             beta = best_value
         if alpha >= beta:
+            # Yalnızca incelenmeden atlanan en az bir kardeş hamle varsa gerçek budama sayılır
             if idx < last_idx:
-                counters[2] += 1  # cutoffs
+                counters[2] += 1  # budama sayısı
             break
     assert best_value is not None
     return best_value
@@ -141,10 +143,11 @@ def alphabeta_search(
         )
         return SearchResult(best_move=None, best_score=terminal_score, stats=stats)
 
+    # Başlangıç sınırları tüm olası terminal puanlarının kesinlikle dışında tutulur
     bound = WIN_SCORE + valid_depth + 1
     alpha = -bound
     beta = bound
-    # counters = [visited_nodes, evaluated_nodes, cutoffs]; kök düğüm ziyaret edildi
+    # sayaçlar = [ziyaret edilen, değerlendirilen, budama]; kök düğüm ziyaret edildi
     counters = [1, 0, 0]
     best_move: int | None = None
     best_score: int | None = None

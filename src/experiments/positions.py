@@ -1,10 +1,10 @@
-"""Independent, leakage-free Connect Four test and dev position generation (Stage 9).
+"""Bağımsız, veri sızıntısız Connect Four test ve geliştirme (dev) pozisyonu üretimi (Aşama 9).
 
-Reuses the public APIs of ``src.game`` and ``src.ga`` without modifying any
-teammate module or artifact. Excluded canonical keys are mirror-invariant
-``(current_player, canonical_grid)`` tuples so horizontal reflections of prior
-training, validation, test, demo, or benchmark boards cannot leak into the
-Stage 9 evaluation set.
+Takım arkadaşlarının modüllerini veya çıktılarını değiştirmeden ``src.game`` ve
+``src.ga`` genel API'lerini yeniden kullanır. Dışlanan kanonik anahtarlar yatay
+yansımaya duyarsız ``(current_player, canonical_grid)`` demetleridir; böylece
+önceki eğitim, doğrulama, test, demo veya kıyaslama tahtalarının yatay
+yansımaları Aşama 9 değerlendirme kümesine sızamaz.
 """
 
 from __future__ import annotations
@@ -40,8 +40,8 @@ DEFAULT_TACTICAL_BIAS: Final[float] = 0.5
 DEFAULT_GENERATION_POLICY: Final[str] = "mixed"
 DEFAULT_MAX_ATTEMPTS: Final[int] = 20000
 
-# Documented recipe from scripts/member3_ga/run_comprehensive_benchmark.py for in-memory
-# reconstruction when artifacts/member3_ga/benchmark_positions_60.json is absent on disk.
+# Diskte artifacts/member3_ga/benchmark_positions_60.json bulunmadığında bellekte
+# yeniden oluşturmak için scripts/member3_ga/run_comprehensive_benchmark.py belgesindeki tarif.
 _PRIOR_BENCHMARK_SEED_START: Final[int] = 5000
 _PRIOR_BENCHMARK_SEED_END: Final[int] = 5100
 _PRIOR_BENCHMARK_SIZE: Final[int] = 60
@@ -57,7 +57,7 @@ def _canonical_key_sha256(key: CanonicalKey) -> str:
 
 
 def compute_file_sha256(path: str | Path) -> str:
-    """Return the lowercase SHA-256 hex digest of a file on disk."""
+    """Diskteki bir dosyanın küçük harfli SHA-256 onaltılık (hex) özetini döndürür."""
     data = Path(path).read_bytes()
     return hashlib.sha256(data).hexdigest()
 
@@ -93,7 +93,7 @@ def _compute_positions_content_sha256(
 
 @dataclass(frozen=True)
 class ExclusionAudit:
-    """Summary of prior canonical board keys excluded to prevent data leakage."""
+    """Veri sızıntısını önlemek için dışlanan önceki kanonik tahta anahtarlarının özeti."""
 
     excluded_keys: frozenset[CanonicalKey]
     source_counts: dict[str, int]
@@ -116,7 +116,7 @@ class ExclusionAudit:
 def _reconstruct_prior_benchmark_in_memory(
     base_excluded: AbstractSet[CanonicalKey],
 ) -> tuple[set[CanonicalKey], int | None]:
-    """Reproduce prior 60-position benchmark keys in memory without writing to artifacts/member3_ga."""
+    """Önceki 60 pozisyonluk kıyaslama anahtarlarını artifacts/member3_ga içine yazmadan bellekte yeniden üretir."""
     for seed in range(_PRIOR_BENCHMARK_SEED_START, _PRIOR_BENCHMARK_SEED_END):
         try:
             ds = generate_dataset(
@@ -131,6 +131,7 @@ def _reconstruct_prior_benchmark_in_memory(
             )
         except RuntimeError:
             continue
+        # Aşama 8 kıyaslama kümesinin belgelendirilmiş taktik eşik koşulunu sağlayan ilk tohumu seçer.
         tc = ds.summarize().test.tactical_counts
         if tc["immediate_win"] >= 4 and tc["immediate_block"] >= 6 and tc["gift_trap"] >= 6:
             return extract_canonical_keys_from_dataset(ds), seed
@@ -142,7 +143,7 @@ def collect_excluded_canonical_keys(
     *,
     include_reconstructed_prior_benchmark: bool = True,
 ) -> ExclusionAudit:
-    """Collect mirror-invariant canonical keys from all available prior datasets and demo logs."""
+    """Mevcut tüm önceki veri kümelerinden ve demo günlüklerinden ayna-değişmez kanonik anahtarları toplar."""
     root = Path(repo_root) if repo_root is not None else _default_repo_root()
     artifacts_dir = root / "artifacts" / "member3_ga"
 
@@ -227,7 +228,7 @@ def collect_excluded_canonical_keys(
 
 
 def _replay_and_validate_position(starting_player: int, moves: Sequence[int]) -> ConnectFourGame:
-    """Replay every move from an empty board and assert legality and non-terminal end state."""
+    """Boş bir tahtadan başlayarak her hamleyi yeniden oynatır; hamle geçerliliğini ve oyun sonu olmadığını doğrular."""
     if isinstance(starting_player, bool) or starting_player not in (PLAYER_1, PLAYER_2):
         raise ValueError(f"Invalid starting_player: {starting_player!r}.")
     game = ConnectFourGame(starting_player=starting_player)
@@ -247,7 +248,7 @@ def _replay_and_validate_position(starting_player: int, moves: Sequence[int]) ->
 
 @dataclass(frozen=True)
 class BenchmarkPosition:
-    """One immutable, validated non-terminal Connect Four benchmark position."""
+    """Değişmez, doğrulanmış ve oyun sonu olmayan tek bir Connect Four kıyaslama pozisyonu."""
 
     position_id: str
     phase: str
@@ -261,11 +262,11 @@ class BenchmarkPosition:
     has_gift_trap: bool
 
     def to_game(self) -> ConnectFourGame:
-        """Reconstruct a fresh ConnectFourGame by replaying the stored move sequence."""
+        """Saklanan hamle dizisini yeniden oynatarak temiz bir ConnectFourGame örneği oluşturur."""
         return _replay_and_validate_position(self.starting_player, self.moves)
 
     def canonical_key(self) -> CanonicalKey:
-        """Compute mirror-invariant canonical board key including active player."""
+        """Aktif oyuncu dahil ayna-değişmez kanonik tahta anahtarını hesaplar."""
         return canonical_board_key(self.to_game())
 
     def to_dict(self) -> dict[str, Any]:
@@ -338,7 +339,7 @@ class BenchmarkPosition:
 
 @dataclass(frozen=True)
 class BenchmarkPositionSet:
-    """Frozen, self-verifying set of Connect Four positions for Stage 9 evaluation."""
+    """Aşama 9 değerlendirmesi için dondurulmuş, kendi kendini doğrulayan Connect Four pozisyon kümesi."""
 
     name: str
     dataset_seed: int
@@ -415,7 +416,7 @@ def validate_position_set(
     expected_count: int | None = None,
     expected_phase_counts: Mapping[str, int] | None = None,
 ) -> None:
-    """Validate legality, non-terminality, uniqueness, mirror-disjointness, distribution, and fingerprint."""
+    """Geçerlilik, oyun sonu olmama, benzersizlik, ayna-ayrıklık, dağılım ve parmak izini doğrular."""
     if expected_count is not None and len(position_set.positions) != expected_count:
         raise ValueError(
             f"Expected {expected_count} positions in {position_set.name!r}, got {len(position_set.positions)}."
@@ -445,6 +446,7 @@ def validate_position_set(
                 f"replayed {game.get_current_player()}."
             )
 
+        # Yatay ayna simetrilerini tekilleştirerek küme içi tekrar ve dışlanan anahtar sızıntısını denetler.
         ckey = canonical_board_key(game)
         actual_hash = _canonical_key_sha256(ckey)
         if actual_hash != pos.canonical_hash:
@@ -502,11 +504,11 @@ def generate_independent_position_set(
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     max_seed_fallback: int = 100,
 ) -> BenchmarkPositionSet:
-    """Generate a new independent Connect Four position set using src.ga.generate_dataset.
+    """src.ga.generate_dataset kullanarak yeni ve bağımsız bir Connect Four pozisyon kümesi üretir.
 
-    Positions are NEVER selected based on GA or search performance; the first seed
-    starting at ``dataset_seed`` that succeeds in producing ``size`` leakage-free
-    positions is used deterministically.
+    Pozisyonlar ASLA GA veya arama performansına göre seçilmez; ``dataset_seed``
+    değerinden başlayarak ``size`` adet sızıntısız pozisyon üretmeyi başaran ilk
+    tohum deterministik olarak kullanılır.
     """
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
         raise ValueError(f"size must be a positive int, got {size!r}.")
@@ -574,7 +576,7 @@ def generate_independent_position_set(
 
 
 def save_position_set(position_set: BenchmarkPositionSet, path: str | Path) -> tuple[Path, str]:
-    """Validate and save a BenchmarkPositionSet to JSON, returning ``(path, file_sha256)``."""
+    """Bir BenchmarkPositionSet nesnesini doğrulayıp JSON olarak kaydeder ve ``(path, file_sha256)`` döndürür."""
     validate_position_set(position_set)
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -583,7 +585,7 @@ def save_position_set(position_set: BenchmarkPositionSet, path: str | Path) -> t
 
 
 def load_position_set(path: str | Path) -> BenchmarkPositionSet:
-    """Load a BenchmarkPositionSet from JSON and revalidate all invariants."""
+    """JSON dosyasından bir BenchmarkPositionSet yükler ve tüm değişmezleri yeniden doğrular."""
     source = Path(path)
     raw = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(raw, Mapping):
@@ -601,7 +603,7 @@ def build_and_freeze_datasets(
     dev_seed: int = DEFAULT_DEV_SEED,
     force: bool = False,
 ) -> dict[str, Any]:
-    """Generate and freeze the independent test set and separate small dev set under output_dir."""
+    """Bağımsız test kümesini ve ayrı küçük geliştirme (dev) kümesini output_dir altında üretip dondurur."""
     out_path = Path(output_dir)
     test_file = out_path / f"test_positions_{test_size}.json"
     dev_file = out_path / f"dev_positions_{dev_size}.json"
@@ -622,6 +624,7 @@ def build_and_freeze_datasets(
         excluded_keys=audit.excluded_keys,
         exclusion_audit_meta=audit_meta,
     )
+    # Geliştirme (dev) kümesinin yeni üretilen test kümesiyle (ve aynalarıyla) çakışmasını engeller.
     test_keys = test_set.canonical_keys()
     dev_excluded = set(audit.excluded_keys) | test_keys
     dev_audit_meta = {
@@ -695,7 +698,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """CLI entry point to generate and freeze Stage 9 test and dev datasets."""
+    """Aşama 9 test ve geliştirme (dev) veri kümelerini üretip dondurmak için CLI giriş noktası."""
     args = _build_arg_parser().parse_args(argv)
     manifest = build_and_freeze_datasets(
         output_dir=args.output_dir,

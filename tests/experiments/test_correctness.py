@@ -1,8 +1,9 @@
-"""Comprehensive Step 5 correctness and Search Equivalence tests for all 6 methods.
+"""Tüm 6 yöntem için kapsamlı Adım 5 doğruluk ve Search Equivalence testleri.
 
-Verifies correctness, game-state immutability, move-orderer permutation contract,
-seed determinism, fixed-root move optimality on ties, edge cases, and fail-fast
-diagnostics. Intentionally makes NO assertions about speedup or node reduction.
+Doğruluk, oyun durumunun değişmezliği (immutability), hamle sıralayıcı permütasyon
+sözleşmesi, seed determinizmi, eşitlik durumlarında sabit-kök hamle optimalliği,
+uç durumlar ve hızlı hata (fail-fast) tanılamalarını doğrular. Hızlanma veya düğüm
+azaltımı hakkında kasıtlı olarak HİÇBİR iddia yapmaz.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from src.ga.fitness import _verify_chosen_move_score
 from src.game import COLS, PLAYER_1, PLAYER_2, ROWS, ConnectFourGame
 from src.search import center_first_orderer, minimax_search
 
+# Dörtlü bağlantı oluşturmayan deterministik beraberlik deseni (alttan üste satır sırası)
 DRAW_GRID_BOTTOM_UP: tuple[tuple[int, ...], ...] = (
     (1, 1, 2, 2, 1, 1, 2),
     (2, 2, 1, 1, 2, 2, 1),
@@ -45,6 +47,7 @@ def _game_from_moves(moves: tuple[int, ...], starting_player: int = PLAYER_1) ->
 
 
 def _build_near_draw_game(move_limit: int) -> ConnectFourGame:
+    # Belirtilen hamle sayısına kadar alttan üste geçerli hamlelerle beraberlik desenini doldurur
     game = ConnectFourGame(starting_player=PLAYER_1)
     heights = [0] * COLS
     for _ in range(move_limit):
@@ -71,22 +74,22 @@ def _snapshot_game(game: ConnectFourGame) -> tuple[object, ...]:
 
 
 def _tactical_and_edge_cases() -> list[tuple[str, str, ConnectFourGame, tuple[int, ...]]]:
-    """Build deterministic tactical and edge-case Connect Four states."""
-    # 1. Immediate win for P1 at col 3 (0,1,2 bottom row for P1)
+    """Deterministik taktiksel ve uç durum Connect Four konumları oluşturur."""
+    # 1. P1 için 3. sütunda anında galibiyet (alt satırda P1 için 0, 1, 2 dolu)
     imm_win_p1 = _game_from_moves((0, 6, 1, 6, 2, 5))
-    # 2. Immediate win for P2 at col 3
+    # 2. P2 için 3. sütunda anında galibiyet
     imm_win_p2 = _game_from_moves((0, 6, 1, 6, 2, 5), starting_player=PLAYER_2)
-    # 3. Immediate block required by P2 at col 3 (P1 threatens 0,1,2,3)
+    # 3. P2'nin 3. sütunda zorunlu engelleme yapması gereken durum (P1 0, 1, 2, 3 tehdidi oluşturmuş)
     imm_block_p2 = _game_from_moves((0, 6, 1, 6, 2))
-    # 4. Full column (col 3 has 6 discs -> only 6 legal moves remain)
+    # 4. Dolu sütun (3. sütunda 6 pul var -> yalnızca 6 geçerli hamle kaldı)
     full_col_3 = _game_from_moves((3, 3, 3, 3, 3, 3, 2, 4))
-    # 5. Symmetric board where mirrored columns (e.g. 2 & 4, 1 & 5, 0 & 6) tie in optimal value
+    # 5. Ayna simetrik sütunların (2 ve 4, 1 ve 5, 0 ve 6) optimal değerde eşit olduğu simetrik tahta
     symmetric_tie = _game_from_moves((3, 3))
-    # 6. Endgame with only 2 empty cells left before draw
+    # 6. Beraberlik öncesi yalnızca 2 boş hücre kalmış oyun sonu konumu
     near_draw_40 = _build_near_draw_game(40)
-    # 7. Terminal win board (P1 won vertically in col 0)
+    # 7. Bitiş (terminal) galibiyet tahtası (P1 0. sütunda dikey kazandı)
     terminal_win = _game_from_moves((0, 1, 0, 1, 0, 1, 0))
-    # 8. Terminal draw board (42 moves, no winner)
+    # 8. Bitiş (terminal) beraberlik tahtası (42 hamle, kazanan yok)
     terminal_draw = _build_near_draw_game(42)
 
     assert full_col_3.get_legal_moves() == [0, 1, 2, 4, 5, 6]
@@ -205,7 +208,7 @@ def test_every_move_orderer_returns_exact_permutation_without_mutating_inputs() 
     ga_weights = load_frozen_ga_weights()
     cases = [
         _game_from_moves(()),
-        _game_from_moves((3, 3, 3, 3, 3, 3, 2, 4)),  # full col 3
+        _game_from_moves((3, 3, 3, 3, 3, 3, 2, 4)),  # dolu 3. sütun
         _game_from_moves((0, 6, 1, 6, 2)),
     ]
 
@@ -224,8 +227,8 @@ def test_every_move_orderer_returns_exact_permutation_without_mutating_inputs() 
             )
             assert orderer is not None
             ordered = orderer(game, legal)
-            assert legal == legal_snapshot  # input list untouched
-            assert _snapshot_game(game) == game_snapshot  # game untouched
+            assert legal == legal_snapshot  # girdi listesi değiştirilmemiş
+            assert _snapshot_game(game) == game_snapshot  # oyun durumu değiştirilmemiş
             assert isinstance(ordered, list)
             assert len(ordered) == len(legal)
             assert len(set(ordered)) == len(legal)
@@ -270,9 +273,9 @@ def test_same_seed_reproduces_all_deterministic_fields_except_time() -> None:
 
 
 def test_tie_between_optimal_moves_records_move_mismatch_separately_and_verifies_optimality() -> None:
-    # Fill column 3 completely so mirrored pairs (0,6), (1,5), (2,4) are symmetric.
-    # Minimax inspects 0..6 and picks the leftmost tied optimal move; a random ordering
-    # that visits a mirrored tied optimal column first picks that alternative optimal move!
+    # 3. sütunu tamamen doldurarak ayna çiftlerinin (0,6), (1,5), (2,4) simetrik olmasını sağla.
+    # Minimax 0..6 sırasıyla inceleyip en soldaki eşit optimal hamleyi seçer; ayna eşit optimal
+    # sütunu önce ziyaret eden rastgele sıralama ise o alternatif optimal hamleyi seçer!
     sym_full_center = _game_from_moves((3, 3, 3, 3, 3, 3))
     depth = 1
     mm_outcome = run_single_configuration(
@@ -318,11 +321,11 @@ def test_tie_between_optimal_moves_records_move_mismatch_separately_and_verifies
 
 
 def test_fixed_root_verifier_matches_ga_fitness_and_avoids_naive_negation_trap() -> None:
-    # Position where P1 has an open 3-in-a-row threat after playing col 2 (or similar asymmetric eval).
-    # Demonstrate directly that naive -minimax_search(child, d-1).best_score can disagree with fixed-root score
-    # due to asymmetric evaluator weights (THREE_WEIGHT=10 vs OPP_THREE_WEIGHT=12), while our
-    # evaluate_move_from_fixed_root matches both minimax_search(parent, d) and src.ga.fitness._verify_chosen_move_score.
-    game = _game_from_moves((3, 0, 2, 0, 4, 6))  # P1 to move; plays col 1 or 5 to create open three
+    # P1'in 2. sütunu oynadıktan sonra açık üçlü tehdidi oluşturduğu (asimetrik değerlendirmeli) pozisyon.
+    # Asimetrik değerlendirme ağırlıkları (THREE_WEIGHT=10 ve OPP_THREE_WEIGHT=12) nedeniyle saf
+    # -minimax_search(child, d-1).best_score yaklaşımının sabit-kök skoruyla çelişebildiğini doğrudan gösterir;
+    # evaluate_move_from_fixed_root ise hem minimax_search(parent, d) hem de src.ga.fitness._verify_chosen_move_score ile uyumludur.
+    game = _game_from_moves((3, 0, 2, 0, 4, 6))  # Sıra P1'de; 1 veya 5 oynayarak açık üçlü oluşturur
     depth = 2
     mm_parent = minimax_search(game.clone(), depth=depth)
     assert mm_parent.best_move is not None
@@ -337,7 +340,7 @@ def test_fixed_root_verifier_matches_ga_fitness_and_avoids_naive_negation_trap()
     )
     assert fixed_score == mm_parent.best_score == roula_score
 
-    # Check across several positions/moves that fixed_score ALWAYS equals roula_score
+    # Birden fazla pozisyon/hamle üzerinde fixed_score'un HER ZAMAN roula_score ile eşit olduğunu doğrula
     for col in game.get_legal_moves():
         s_ours = evaluate_move_from_fixed_root(game, chosen_move=col, depth=depth)
         s_roula, _, _, _ = _verify_chosen_move_score(
@@ -349,7 +352,7 @@ def test_fixed_root_verifier_matches_ga_fitness_and_avoids_naive_negation_trap()
         )
         assert s_ours == s_roula
 
-    # Explicitly confirm the naive child-negation trap exists on asymmetric threats:
+    # Asimetrik tehditlerde saf alt-düğüm negasyon tuzağının gerçekten ortaya çıktığını açıkça doğrula:
     found_asymmetry = False
     for col in game.get_legal_moves():
         child = game.clone()
@@ -365,7 +368,7 @@ def test_fixed_root_verifier_matches_ga_fitness_and_avoids_naive_negation_trap()
 
 
 def test_verification_stops_with_diagnostics_on_score_mismatch_or_suboptimal_move() -> None:
-    game = _game_from_moves((0, 6, 1, 6, 2, 5))  # Immediate win for P1 at col 3!
+    game = _game_from_moves((0, 6, 1, 6, 2, 5))  # P1 için 3. sütunda anında galibiyet!
     depth = 2
     mm_outcome = run_single_configuration(
         game,
@@ -385,7 +388,7 @@ def test_verification_stops_with_diagnostics_on_score_mismatch_or_suboptimal_mov
         ordering_seed=7009,
     )
 
-    # 1. Corrupt best_score -> must raise with position_id, depth, and seed
+    # 1. best_score değerini boz -> position_id, depth ve seed bilgileriyle hata fırlatmalı
     bad_score_outcome = SingleRunOutcome(
         row=replace(rand_outcome.row, best_score=rand_outcome.row.best_score - 1),
         search_result=rand_outcome.search_result,
@@ -397,7 +400,7 @@ def test_verification_stops_with_diagnostics_on_score_mismatch_or_suboptimal_mov
     assert "depth=2" in msg_score
     assert "ordering_seed=7009" in msg_score
 
-    # 2. Keep correct best_score, but replace best_move with a legal NON-optimal move (col 0 instead of winning col 3)
+    # 2. Doğru best_score'u koru, ancak best_move'u geçerli ama optimal OLMAYAN bir hamleyle değiştir (kazanan 3 yerine 0)
     suboptimal_move_outcome = SingleRunOutcome(
         row=replace(rand_outcome.row, best_move=0),
         search_result=rand_outcome.search_result,
@@ -410,7 +413,7 @@ def test_verification_stops_with_diagnostics_on_score_mismatch_or_suboptimal_mov
     assert "ordering_seed=7009" in msg_move
     assert "actual_move=0" in msg_move
 
-    # 3. Illegal move -> must also stop with diagnostics
+    # 3. Geçersiz (illegal) hamle -> yine tanılama bilgisiyle durmalı
     illegal_move_outcome = SingleRunOutcome(
         row=replace(rand_outcome.row, best_move=99),
         search_result=rand_outcome.search_result,

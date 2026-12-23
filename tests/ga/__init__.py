@@ -1,1 +1,1 @@
-"""Genetic Algorithm test package."""
+"""Genetik Algoritma test paketi."""

@@ -1,4 +1,4 @@
-"""Unit tests for Step 12 Matplotlib plot generation."""
+"""Adım 12 Matplotlib grafik üretimi için birim testleri."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ def test_generate_all_plots_creates_all_five_nonempty_pngs(tmp_path: Path) -> No
     repo_root = Path(__file__).resolve().parents[2]
     analysis_dir = repo_root / "results" / "analysis" / "stage9_analysis_v1"
 
-    # Copy analysis CSVs into tmp_path so unit test does not touch real results/
+    # Birim testinin gerçek results/ dizinine dokunmaması için analiz CSV'lerini tmp_path'e kopyala
     for csv_file in analysis_dir.glob("*.csv"):
         (tmp_path / csv_file.name).write_bytes(csv_file.read_bytes())
 

@@ -1,15 +1,14 @@
-"""Comprehensive Benchmark for EvoSearch AI (Stage 8.D — D2, seed=101).
+"""EvoSearch AI için Kapsamlı Karşılaştırma (Benchmark) Betiği (Aşama 8.D — D2, seed=101).
 
-Temporary external script located OUTSIDE the Git repository.
-Compares:
+Karşılaştırılan yöntemler:
   1. Minimax
-  2. Default Alpha-Beta (without move ordering)
-  3. Random Ordering (3 random seeds: 101, 202, 303)
-  4. Handcrafted Ordering (DEFAULT_WEIGHTS)
-  5. GA Ordering (Stage 8.D — D2, seed=101 from stage_8d_final_weights.json)
+  2. Varsayılan Alpha-Beta (hamle sıralaması olmadan)
+  3. Rastgele Sıralama (3 rastgele tohum: 101, 202, 303)
+  4. Elle Tasarlanmış Sıralama (DEFAULT_WEIGHTS)
+  5. GA Sıralaması (Aşama 8.D — D2, seed=101, ga_final_weights.json)
 
-Does NOT modify any project file, search algorithm, evaluation function, or GA weights.
-Saves results incrementally to ../ga_benchmark_results/ in JSON, CSV, and PNG formats.
+Herhangi bir proje dosyasını, arama algoritmasını, değerlendirme fonksiyonunu veya GA ağırlıklarını değiştirmez.
+Sonuçları artımlı olarak benchmark_results/ dizinine JSON, CSV ve PNG biçimlerinde kaydeder.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
-# Wire up repository import path from scripts/member3_ga/
+# scripts/member3_ga/ konumundan depo kök dizinini import yoluna ekle
 REPO_DIR = Path(__file__).resolve().parents[2]
 ARTIFACTS_DIR = REPO_DIR / "artifacts" / "member3_ga"
 if str(REPO_DIR) not in sys.path:
@@ -58,10 +57,10 @@ from src.search import (
 SEEDS: tuple[int, int, int] = (101, 202, 303)
 DEPTHS: tuple[int, int] = (3, 4)
 TIMING_REPEATS: int = 5
-DEPTH_BUDGET_SEC: float = 0.010  # 10 ms unified budget
+DEPTH_BUDGET_SEC: float = 0.010  # 10 ms ortak zaman bütçesi
 DEPTH_BUDGET_REPEATS: int = 3
 DEPTH_CAP: int = 8
-WIN_RATE_OPENINGS: int = 40  # 40 openings x 2 swapped roles = 80 games per pairing
+WIN_RATE_OPENINGS: int = 40  # 40 açılış x 2 değişimli rol = eşleşme başına 80 oyun
 WIN_RATE_DEPTH: int = 4
 
 OUTPUT_DIR = ARTIFACTS_DIR / "benchmark_results"
@@ -104,7 +103,7 @@ def _pct_change(base: float, cand: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# 1. Build Independent 60-Position Benchmark Dataset (20 Early / 20 Mid / 20 Late)
+# 1. Bağımsız 60 Pozisyonluk Karşılaştırma Veri Setini Oluştur (20 Early / 20 Mid / 20 Late)
 # ---------------------------------------------------------------------------
 def build_benchmark_positions() -> tuple[list[PositionSpec], dict[str, Any]]:
     excluded: set[Any] = set()
@@ -138,6 +137,7 @@ def build_benchmark_positions() -> tuple[list[PositionSpec], dict[str, Any]]:
             continue
         stats = ds.summarize().test
         tc = stats.tactical_counts
+        # Yeterli taktik çeşitliliği (kazanma, bloklama, hediye tuzağı) sağlayan ilk tohum seçilir
         if tc["immediate_win"] >= 4 and tc["immediate_block"] >= 6 and tc["gift_trap"] >= 6:
             chosen_ds = ds
             chosen_seed = seed
@@ -171,7 +171,7 @@ def build_benchmark_positions() -> tuple[list[PositionSpec], dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# 2. Search Runners & Core 5-Algorithm Benchmark at Depth 3 and Depth 4
+# 2. Arama Çalıştırıcıları ve Derinlik 3 ile Derinlik 4'te Temel 5 Algoritma Karşılaştırması
 # ---------------------------------------------------------------------------
 def _make_seeded_random_orderer(seed_int: int) -> Callable[[ConnectFourGame, list[int]], list[int]]:
     rng = random.Random(seed_int)
@@ -199,6 +199,7 @@ def _run_algorithm_single(
         return alphabeta_search(game, depth=depth, move_orderer=None)
     if algo_key == "random_ordering":
         assert seed is not None
+        # Her pozisyon ve derinlik için deterministik ancak benzersiz rastgele tohum türetilir
         rand_ord = _make_seeded_random_orderer(seed * 100000 + pos_idx * 100 + depth)
         return alphabeta_search(game, depth=depth, move_orderer=rand_ord)
     if algo_key == "handcrafted_default":
@@ -217,7 +218,7 @@ def _measure_ordering_overhead(
     seed: int | None = None,
     repeats: int = TIMING_REPEATS,
 ) -> dict[str, Any]:
-    """Measure pure move_orderer execution time in a separate pass so main timing is untouched."""
+    """Ana zamanlama ölçümünü etkilememek için saf move_orderer çalışma süresini ayrı bir geçişte ölçer."""
     if algo_key in ("minimax", "alphabeta_default"):
         return {
             "median_ordering_total_sec": 0.0,
@@ -256,7 +257,7 @@ def _measure_ordering_overhead(
             ord_calls += acc[1]
         return ord_time, ord_calls
 
-    # Warm-up pass
+    # Isınma (warm-up) geçişi
     _, total_calls = _one_pass()
     pass_ord_times: list[float] = []
     for _ in range(repeats):
@@ -299,7 +300,7 @@ def run_core_search_benchmark(
 
     for depth in DEPTHS:
         print(f"  [Depth {depth}] Running warm-up, correctness checks, and {TIMING_REPEATS} interleaved timing passes...")
-        # Step A: Warm-up pass + deterministic node counts & best_move/score capture
+        # Adım A: Isınma geçişi + deterministik düğüm sayıları ile best_move/score kaydı
         per_runner_records: dict[str, list[dict[str, int]]] = {}
         for rid, algo_key, seed in runner_specs:
             recs: list[dict[str, int]] = []
@@ -320,7 +321,7 @@ def run_core_search_benchmark(
                 )
             per_runner_records[rid] = recs
 
-        # Step B: Minimax Agreement & Best Move Correctness verification
+        # Adım B: Minimax Uyumu (Agreement) ve En İyi Hamle Doğruluğu teyidi
         ref_scores = [r["best_score"] for r in per_runner_records["minimax"]]
         correctness_by_runner: dict[str, dict[str, Any]] = {}
         for rid, algo_key, seed in runner_specs:
@@ -348,7 +349,7 @@ def run_core_search_benchmark(
                 "best_move_correct_rate": round(move_valid_matches / n, 6),
             }
 
-        # Step C: Fair Interleaved Timing (gc.collect() + rotated runner order across TIMING_REPEATS)
+        # Adım C: Adil İç İçe Zamanlama (TIMING_REPEATS boyunca gc.collect() + döngüsel çalıştırıcı sırası)
         pass_times: dict[str, list[float]] = {rid: [] for rid in runner_ids}
         num_r = len(runner_ids)
         for rep in range(TIMING_REPEATS):
@@ -364,14 +365,14 @@ def run_core_search_benchmark(
                     )
                 pass_times[rid].append(time.perf_counter() - t0)
 
-        # Step D: Heuristic Overhead (separate pass)
+        # Adım D: Sezgisel Sıralama Ek Yükü (ayrı geçiş)
         overhead_by_runner: dict[str, dict[str, Any]] = {}
         for rid, algo_key, seed in runner_specs:
             overhead_by_runner[rid] = _measure_ordering_overhead(
                 algo_key, games, depth, handcrafted_orderer, ga_orderer, seed=seed, repeats=TIMING_REPEATS
             )
 
-        # Pack per-runner stats
+        # Çalıştırıcı bazlı istatistikleri derle
         runner_summaries: dict[str, dict[str, Any]] = {}
         for rid in runner_ids:
             recs = per_runner_records[rid]
@@ -404,7 +405,7 @@ def run_core_search_benchmark(
                 **correctness_by_runner[rid],
             }
 
-        # Aggregate the 3 seeds of random_ordering into one canonical summary (plus per-seed breakdown)
+        # random_ordering için 3 tohumu tek bir kanonik özette birleştir (tohum bazlı dökümle birlikte)
         rand_rids = ["random_s101", "random_s202", "random_s303"]
         rand_exp_m, rand_exp_s = _mean_std([runner_summaries[r]["mean_expanded_nodes"] for r in rand_rids])
         rand_vis_m, rand_vis_s = _mean_std([runner_summaries[r]["mean_visited_nodes"] for r in rand_rids])
@@ -441,7 +442,7 @@ def run_core_search_benchmark(
             "ga_d2": runner_summaries["ga_d2"],
         }
 
-        # GA vs every other algorithm comparisons
+        # GA ile diğer tüm algoritmaların karşılaştırmaları
         ga_m = algo_table["ga_d2"]
         ga_vs_all: dict[str, dict[str, Any]] = {}
         for other_key in ("minimax", "alphabeta_default", "random_ordering", "handcrafted_default"):
@@ -457,7 +458,7 @@ def run_core_search_benchmark(
                 else 0.0,
             }
 
-        # Per-position GA vs Handcrafted breakdown (overall + by phase)
+        # Pozisyon bazlı GA ve Elle Tasarlanmış (Handcrafted) dökümü (genel + aşama bazlı)
         hc_recs = per_runner_records["handcrafted_default"]
         ga_recs = per_runner_records["ga_d2"]
         improved = 0
@@ -470,7 +471,7 @@ def run_core_search_benchmark(
         for idx, pos in enumerate(positions):
             hc_e = hc_recs[idx]["expanded"]
             ga_e = ga_recs[idx]["expanded"]
-            diff = hc_e - ga_e  # positive = GA expanded fewer nodes (better)
+            diff = hc_e - ga_e  # pozitif = GA daha az düğüm genişletti (daha iyi)
             diffs.append(diff)
             if ga_e < hc_e:
                 status = "improved"
@@ -524,7 +525,7 @@ def run_core_search_benchmark(
 
 
 # ---------------------------------------------------------------------------
-# 3. Achievable Depth under Unified 10ms Budget (Iterative Deepening)
+# 3. Ortak 10 ms Bütçe Altında Ulaşılabilir Derinlik (Yinelemeli Derinleştirme)
 # ---------------------------------------------------------------------------
 def run_achievable_depth_benchmark(
     positions: list[PositionSpec],
@@ -557,13 +558,14 @@ def run_achievable_depth_benchmark(
                 algo_key, g.clone(), d, pos_idx, handcrafted_orderer, ga_orderer, seed=seed
             )
             elapsed = time.perf_counter() - t0
+            # Kümülatif süre bütçe içinde kaldığı sürece derinlik artırılır; aşılınca durulur
             if elapsed <= DEPTH_BUDGET_SEC:
                 achieved = d
             else:
                 break
         return achieved
 
-    # Quick warm-up on first 5 positions
+    # İlk 5 pozisyonda hızlı ısınma (warm-up)
     for rid, algo_key, seed in runner_specs:
         for idx in range(min(5, n)):
             _measure_one_pos(algo_key, games[idx], idx, seed)
@@ -626,10 +628,10 @@ def run_achievable_depth_benchmark(
 
 
 # ---------------------------------------------------------------------------
-# 4. Win Rate Tournament (80 Games per Pairing, Diverse Openings, Swapped Roles)
+# 4. Kazanma Oranı Turnuvası (Eşleşme Başına 80 Oyun, Çeşitli Açılışlar, Değişimli Roller)
 # ---------------------------------------------------------------------------
 def _generate_diverse_openings(num_openings: int = WIN_RATE_OPENINGS, seed: int = 9001) -> list[list[int]]:
-    """Generate 40 unique, legal, mirror-deduplicated 4-ply openings covering all 7 starting columns."""
+    """Tüm 7 başlangıç sütununu kapsayan 40 benzersiz, yasal ve aynalama tekilleştirilmiş 4-ply açılış üretir."""
     rng = random.Random(seed)
     openings: list[list[int]] = []
     seen: set[Any] = set()
@@ -772,12 +774,12 @@ def run_win_rate_tournament(ga_weights: MoveOrderingWeights) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 5. CSV Exports & Matplotlib Plots
+# 5. CSV Dışa Aktarımları ve Matplotlib Grafikleri
 # ---------------------------------------------------------------------------
 def export_csvs(results: dict[str, Any], per_pos_rows: list[dict[str, Any]]) -> list[str]:
     csv_files: list[str] = []
 
-    # CSV 1: Core metrics summary across depths and algorithms
+    # CSV 1: Derinlikler ve algoritmalar genelinde temel metrik özeti
     p1 = OUTPUT_DIR / "benchmark_summary_metrics.csv"
     with p1.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -799,7 +801,7 @@ def export_csvs(results: dict[str, Any], per_pos_rows: list[dict[str, Any]]) -> 
                 ])
     csv_files.append(p1.relative_to(REPO_DIR).as_posix())
 
-    # CSV 2: GA vs All relative improvements/regressions
+    # CSV 2: GA ve diğerleri arasındaki göreli iyileşme/gerilemeler
     p2 = OUTPUT_DIR / "benchmark_ga_vs_all_comparisons.csv"
     with p2.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -817,7 +819,7 @@ def export_csvs(results: dict[str, Any], per_pos_rows: list[dict[str, Any]]) -> 
                 ])
     csv_files.append(p2.relative_to(REPO_DIR).as_posix())
 
-    # CSV 3: Per-position GA vs Handcrafted
+    # CSV 3: Pozisyon bazlı GA ve Handcrafted karşılaştırması
     p3 = OUTPUT_DIR / "benchmark_per_position_ga_vs_handcrafted.csv"
     with p3.open("w", newline="", encoding="utf-8") as f:
         fieldnames = list(per_pos_rows[0].keys())
@@ -826,7 +828,7 @@ def export_csvs(results: dict[str, Any], per_pos_rows: list[dict[str, Any]]) -> 
         w.writerows(per_pos_rows)
     csv_files.append(p3.relative_to(REPO_DIR).as_posix())
 
-    # CSV 4: Achievable Depth (10ms)
+    # CSV 4: Ulaşılabilir Derinlik (10 ms)
     p4 = OUTPUT_DIR / "benchmark_achievable_depth_10ms.csv"
     with p4.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -841,7 +843,7 @@ def export_csvs(results: dict[str, Any], per_pos_rows: list[dict[str, Any]]) -> 
             ])
     csv_files.append(p4.relative_to(REPO_DIR).as_posix())
 
-    # CSV 5: Win Rate (80 games per pairing)
+    # CSV 5: Kazanma Oranı (eşleşme başına 80 oyun)
     p5 = OUTPUT_DIR / "benchmark_win_rate_80games.csv"
     with p5.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -873,14 +875,14 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
     algo_labels = ["Minimax", "Default\nAB", "Random\nOrder", "Handcrafted\n(DEFAULT)", "GA\n(D2)"]
     colors = ["#72B7B2", "#E45756", "#F58518", "#4C78A8", "#54A24B"]
 
-    # Plot 1: 2x2 Nodes, Time & Overhead across Depth 3 and Depth 4
+    # Grafik 1: Derinlik 3 ve Derinlik 4 boyunca 2x2 Düğüm, Süre ve Ek Yük
     fig, axes = plt.subplots(2, 2, figsize=(13, 9))
     x = list(range(len(algo_order)))
     w = 0.36
     d3 = results["core_search_benchmark"]["depth_3"]["algorithms"]
     d4 = results["core_search_benchmark"]["depth_4"]["algorithms"]
 
-    # (0,0) Expanded Nodes (log scale because Minimax is much larger)
+    # (0,0) Genişletilen Düğümler (Minimax çok daha büyük olduğu için logaritmik ölçek)
     e3 = [d3[a]["mean_expanded_nodes"] for a in algo_order]
     e4 = [d4[a]["mean_expanded_nodes"] for a in algo_order]
     b1 = axes[0, 0].bar([i - w / 2 for i in x], e3, w, label="Depth 3", color="#4C78A8")
@@ -897,7 +899,7 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
             h = bar.get_height()
             axes[0, 0].text(bar.get_x() + bar.get_width() / 2, h * 1.08, f"{h:.1f}", ha="center", va="bottom", fontsize=7)
 
-    # (0,1) Zoomed Expanded Nodes (Alpha-Beta variants only, linear scale)
+    # (0,1) Yakınlaştırılmış Genişletilen Düğümler (yalnızca Alpha-Beta türevleri, doğrusal ölçek)
     ab_order = ["alphabeta_default", "random_ordering", "handcrafted_default", "ga_d2"]
     ab_labels = ["Default AB", "Random", "Handcrafted", "GA (D2)"]
     xa = list(range(len(ab_order)))
@@ -916,7 +918,7 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
             h = bar.get_height()
             axes[0, 1].text(bar.get_x() + bar.get_width() / 2, h + 1.0, f"{h:.2f}", ha="center", va="bottom", fontsize=7.5)
 
-    # (1,0) Fair Median Execution Time (ms/pos)
+    # (1,0) Adil Medyan Çalışma Süresi (ms/pozisyon)
     t3 = [d3[a]["median_time_per_position_ms"] for a in algo_order]
     t4 = [d4[a]["median_time_per_position_ms"] for a in algo_order]
     tb1 = axes[1, 0].bar([i - w / 2 for i in x], t3, w, label="Depth 3", color="#F58518")
@@ -933,7 +935,7 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
             h = bar.get_height()
             axes[1, 0].text(bar.get_x() + bar.get_width() / 2, h * 1.08, f"{h:.2f}", ha="center", va="bottom", fontsize=7)
 
-    # (1,1) Heuristic Overhead (% of total search time)
+    # (1,1) Sezgisel Ek Yük (toplam arama süresinin yüzdesi)
     o3 = [d3[a]["heuristic_overhead_percent"] for a in algo_order]
     o4 = [d4[a]["heuristic_overhead_percent"] for a in algo_order]
     ob1 = axes[1, 1].bar([i - w / 2 for i in x], o3, w, label="Depth 3", color="#B279A2")
@@ -956,7 +958,7 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
     plt.close(fig)
     plot_files.append(f1.relative_to(REPO_DIR).as_posix())
 
-    # Plot 2: Per-Position GA vs Handcrafted Breakdown (Overall + By Phase)
+    # Grafik 2: Pozisyon Bazlı GA ve Handcrafted Dökümü (Genel + Aşama Bazlı)
     fig2, axes2 = plt.subplots(1, 2, figsize=(12, 4.8))
     groups = ["All (60)", "Early (20)", "Midgame (20)", "Late (20)"]
     xg = list(range(len(groups)))
@@ -987,7 +989,7 @@ def generate_plots(results: dict[str, Any]) -> list[str]:
     plt.close(fig2)
     plot_files.append(f2.relative_to(REPO_DIR).as_posix())
 
-    # Plot 3: Achievable Depth (10ms) & Win Rate (80 games per pairing)
+    # Grafik 3: Ulaşılabilir Derinlik (10 ms) ve Kazanma Oranı (eşleşme başına 80 oyun)
     fig3, axes3 = plt.subplots(1, 2, figsize=(13, 5))
     ad = results["achievable_depth_10ms"]["algorithms"]
     mean_d = [ad[a]["mean_depth"] for a in algo_order]

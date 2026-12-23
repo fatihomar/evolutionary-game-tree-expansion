@@ -1,4 +1,4 @@
-"""Connect Four position generation, tactical analysis, and leakage-free dataset separation."""
+"""Connect Four pozisyon üretimi, taktik analiz ve sızıntısız (leakage-free) veri seti ayrımı."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def _validate_player_const(player: object, label: str = "starting_player") -> in
 def validate_phase_ranges(
     phase_ranges: Mapping[str, tuple[int, int]],
 ) -> dict[str, tuple[int, int]]:
-    """Validate phase -> (min_ply, max_ply) mapping for early, midgame, and late phases."""
+    """early, midgame ve late aşamaları için aşama -> (min_ply, max_ply) eşlemesini doğrular."""
     if not isinstance(phase_ranges, Mapping):
         raise ValueError("phase_ranges must be a mapping of phase name to (min_ply, max_ply).")
     if set(phase_ranges.keys()) != set(PHASE_NAMES):
@@ -80,22 +80,23 @@ def validate_phase_ranges(
 
 
 def canonical_board_key(game: ConnectFourGame) -> CanonicalKey:
-    """Return a mirror-invariant canonical board key for dataset deduplication.
+    """Veri seti tekilleştirmesi için aynalamaya dayanıklı (mirror-invariant) kanonik tahta anahtarı döndürür.
 
-    Horizontal mirroring (col <-> COLS - 1 - col) is used ONLY to prevent
-    symmetrical leakage across Train, Validation, and Test splits. It must NOT
-    be used to collapse positions in the GA Fitness Cache because search cost can
-    differ between mirrored positions due to deterministic 0..6 tie-breaking.
+    Yatay aynalama (col <-> COLS - 1 - col) YALNIZCA Train, Validation ve Test bölümleri
+    arasındaki simetrik veri sızıntısını önlemek için kullanılır. Deterministik 0..6 eşitlik
+    bozma nedeniyle aynalanmış pozisyonların arama maliyeti farklı olabileceğinden GA Uygunluk
+    Önbelleğinde pozisyonları birleştirmek için KULLANILMAMALIDIR.
     """
     grid = game.get_board_copy()
     player = game.get_current_player()
     normal_grid = tuple(tuple(row) for row in grid)
     mirrored_grid = tuple(tuple(reversed(row)) for row in grid)
+    # Orijinal ve yatay aynalanmış tahta arasından sözlük sırasında küçük olanı seçerek tek temsil üret
     return min((player, normal_grid), (player, mirrored_grid))
 
 
 def analyze_position_tactics(game: ConnectFourGame) -> tuple[bool, bool, bool]:
-    """Detect whether legal moves include immediate win, immediate block, or gift trap."""
+    """Yasal hamleler arasında anında kazanma, anında bloklama veya hediye tuzağı (gift trap) olup olmadığını tespit eder."""
     if game.is_terminal():
         return (False, False, False)
 
@@ -114,7 +115,7 @@ def analyze_position_tactics(game: ConnectFourGame) -> tuple[bool, bool, bool]:
 
 
 def _replay_non_terminal_game(starting_player: int, moves: Sequence[int]) -> ConnectFourGame:
-    """Replay move sequence and validate every move and resulting non-terminal state."""
+    """Hamle dizisini yeniden oynatır; her hamleyi ve oluşan oyunun bitmemiş (non-terminal) olduğunu doğrular."""
     valid_player = _validate_player_const(starting_player, "starting_player")
     if isinstance(moves, (str, bytes)) or not isinstance(moves, Sequence):
         raise ValueError("moves must be a sequence of column integers.")
@@ -137,7 +138,7 @@ def _replay_non_terminal_game(starting_player: int, moves: Sequence[int]) -> Con
 
 @dataclass(frozen=True)
 class PositionSpec:
-    """Reproducible specification of a single non-terminal Connect Four position."""
+    """Bitmemiş tek bir Connect Four pozisyonunun tekrarlanabilir belirtimi."""
 
     position_id: str
     split: str
@@ -188,11 +189,11 @@ class PositionSpec:
         return len(self.moves)
 
     def to_game(self) -> ConnectFourGame:
-        """Reconstruct a fresh ConnectFourGame instance for this position."""
+        """Bu pozisyon için yeni bir ConnectFourGame örneği oluşturur."""
         return _replay_non_terminal_game(self.starting_player, self.moves)
 
     def canonical_key(self) -> CanonicalKey:
-        """Compute the mirror-invariant canonical key of this position."""
+        """Bu pozisyonun aynalamaya dayanıklı kanonik anahtarını hesaplar."""
         return canonical_board_key(self.to_game())
 
     def to_dict(self) -> dict[str, Any]:
@@ -249,7 +250,7 @@ class PositionSpec:
 
 @dataclass(frozen=True)
 class SplitStats:
-    """Distribution statistics for a single dataset split."""
+    """Tek bir veri seti bölümü için dağılım istatistikleri."""
 
     total_positions: int
     phase_counts: dict[str, int]
@@ -259,7 +260,7 @@ class SplitStats:
 
 @dataclass(frozen=True)
 class DatasetStats:
-    """Distribution statistics across train, validation, and test splits."""
+    """train, validation ve test bölümleri genelindeki dağılım istatistikleri."""
 
     train: SplitStats
     validation: SplitStats
@@ -268,7 +269,7 @@ class DatasetStats:
 
 
 def summarize_split(positions: Sequence[PositionSpec]) -> SplitStats:
-    """Compute phase, active-player, and tactical feature counts for a split."""
+    """Bir bölüm için aşama, aktif oyuncu ve taktik özellik sayılarını hesaplar."""
     phase_counts = {phase: 0 for phase in PHASE_NAMES}
     player_counts = {PLAYER_1: 0, PLAYER_2: 0}
     tactical_counts = {
@@ -297,7 +298,7 @@ def summarize_split(positions: Sequence[PositionSpec]) -> SplitStats:
 
 @dataclass(frozen=True)
 class PositionDataset:
-    """Separated Train, Validation, and Test Connect Four position datasets."""
+    """Ayrılmış Train, Validation ve Test Connect Four pozisyon veri setleri."""
 
     dataset_seed: int
     train: tuple[PositionSpec, ...]
@@ -338,7 +339,7 @@ class PositionDataset:
         raise ValueError(f"Unknown split {split!r}; expected one of {SPLIT_NAMES}.")
 
     def verify_no_leakage(self) -> None:
-        """Verify zero duplicate boards, zero horizontal mirrors, and unique source games."""
+        """Yinelenen tahta olmadığını, yatay aynalı kopya bulunmadığını ve kaynak oyunların benzersiz olduğunu doğrular."""
         seen_keys: set[CanonicalKey] = set()
         seen_games: set[int] = set()
         seen_ids: set[str] = set()
@@ -412,25 +413,25 @@ def _select_simulation_move(
     tactical_bias: float,
     rng: random.Random,
 ) -> int:
-    """Choose a legal move during position generation, balancing realism and tactical variety."""
+    """Pozisyon üretimi sırasında gerçekçilik ile taktik çeşitliliği dengeleyerek yasal bir hamle seçer."""
     legal = game.get_legal_moves()
     if len(legal) == 1:
         return legal[0]
 
     features_by_col = {col: extract_move_features(game, col) for col in legal}
 
-    # Avoid ending the game prematurely before reaching target_ply when non-winning moves exist
+    # Kazanmayan hamleler mevcutken target_ply'a ulaşmadan oyunun erken bitmesini önle
     non_winning = [col for col in legal if features_by_col[col][0] == 0]
     pool = non_winning if non_winning else legal
 
     if len(pool) == 1 or rng.random() >= tactical_bias:
         return rng.choice(pool)
 
-    # Near the final 1-2 moves before snapshot, allow natural tactical threats/blocks to remain open
+    # Anlık görüntüden önceki son 1-2 hamlede doğal taktik tehditlerin/blokların açık kalmasına izin ver
     if remaining_steps <= 2 and rng.random() < 0.35:
         return rng.choice(pool)
 
-    # Otherwise favor blocking immediate threats and building realistic center/threat structures
+    # Aksi halde acil tehditleri bloklamayı ve gerçekçi merkez/tehdit yapıları kurmayı tercih et
     blocking = [col for col in pool if features_by_col[col][1] == 1]
     if blocking and remaining_steps > 1:
         return rng.choice(blocking)
@@ -448,7 +449,7 @@ def _select_simulation_move(
 
 
 def _allocate_phase_targets(count: int) -> list[str]:
-    """Distribute a split's positions evenly across early, midgame, and late phases."""
+    """Bir bölümün pozisyonlarını early, midgame ve late aşamalarına dengeli dağıtır."""
     targets: list[str] = []
     for idx in range(count):
         targets.append(PHASE_NAMES[idx % len(PHASE_NAMES)])
@@ -461,7 +462,7 @@ def _pick_target_ply(
     desired_parity: int,
     rng: random.Random,
 ) -> int:
-    """Pick a ply in [low, high] preferring desired_parity (0=PLAYER_1, 1=PLAYER_2)."""
+    """İstenen pariteyi (0=PLAYER_1, 1=PLAYER_2) tercih ederek [low, high] aralığında bir ply seçer."""
     matching = [ply for ply in range(low, high + 1) if ply % 2 == desired_parity]
     if matching:
         return rng.choice(matching)
@@ -475,7 +476,7 @@ def _select_alphabeta_noisy_move(
     diverse_opening: bool,
     rng: random.Random,
 ) -> int:
-    """Select realistic Connect Four moves via shallow noisy Alpha-Beta search."""
+    """Sığ ve gürültülü Alpha-Beta aramasıyla gerçekçi Connect Four hamleleri seçer."""
     legal = game.get_legal_moves()
     if len(legal) == 1:
         return legal[0]
@@ -487,11 +488,11 @@ def _select_alphabeta_noisy_move(
     if len(pool) == 1:
         return pool[0]
 
-    # Diverse opening exploration for first 2-3 plies when requested
+    # İstendiğinde ilk 2-3 ply için çeşitli açılış keşfi yap
     if diverse_opening and step_idx < 3:
         return rng.choice(pool)
 
-    # Allow natural tactical states near the snapshot or occasional exploration
+    # Anlık görüntüye yakın doğal taktik durumlara veya ara sıra keşfe izin ver
     epsilon = 0.35 if remaining_steps <= 2 else 0.22
     if rng.random() < epsilon:
         return rng.choice(pool)
@@ -514,7 +515,7 @@ def generate_dataset(
     generation_policy: str = "heuristic_random",
     excluded_canonical_keys: AbstractSet[CanonicalKey] | None = None,
 ) -> PositionDataset:
-    """Generate leakage-free, reproducible Train, Validation, and Test Connect Four datasets."""
+    """Sızıntısız ve tekrarlanabilir Train, Validation ve Test Connect Four veri setleri üretir."""
     valid_train = _validate_non_negative_int(train_size, "train_size")
     valid_val = _validate_non_negative_int(val_size, "val_size")
     valid_test = _validate_non_negative_int(test_size, "test_size")
@@ -547,6 +548,7 @@ def generate_dataset(
 
         for idx, phase in enumerate(phase_targets):
             low, high = valid_phases[phase]
+            # Çift/tek ply paritesi dönüşümlü seçilerek PLAYER_1 ve PLAYER_2 sırası dengelenir
             desired_parity = idx % 2
 
             created: PositionSpec | None = None
@@ -565,7 +567,7 @@ def generate_dataset(
                 moves: list[int] = []
                 aborted_early = False
 
-                # Mixed policy rotates across realistic shallow Alpha-Beta, diverse-opening AB, and heuristic
+                # Karma politika; gerçekçi sığ Alpha-Beta, çeşitli açılışlı AB ve sezgisel strateji arasında döngüsel geçiş yapar
                 sub_policy = game_id % 3 if generation_policy == "mixed" else 2
 
                 for step in range(target_ply):
@@ -633,7 +635,7 @@ def generate_dataset(
 
 
 def save_dataset(dataset: PositionDataset, path: str | Path) -> Path:
-    """Save a validated PositionDataset (including move sequences) to JSON."""
+    """Doğrulanmış bir PositionDataset nesnesini (hamle dizileri dahil) JSON'a kaydeder."""
     if not isinstance(dataset, PositionDataset):
         raise TypeError(f"dataset must be PositionDataset, got {type(dataset).__name__}.")
     target = Path(path)
@@ -643,7 +645,7 @@ def save_dataset(dataset: PositionDataset, path: str | Path) -> Path:
 
 
 def load_dataset(path: str | Path) -> PositionDataset:
-    """Load a PositionDataset from JSON and revalidate legality and leakage invariants."""
+    """Bir PositionDataset nesnesini JSON'dan yükler ve yasallık ile sızıntısızlık değişmezlerini yeniden doğrular."""
     source = Path(path)
     raw = json.loads(source.read_text(encoding="utf-8"))
     return PositionDataset.from_dict(raw)

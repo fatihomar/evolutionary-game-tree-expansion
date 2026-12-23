@@ -1,12 +1,12 @@
-"""Genetic Algorithm main evolution loop, elitism, history tracking, and multi-seed runner.
+"""Genetik Algoritma ana evrim döngüsü, elitizm, geçmiş takibi ve çoklu tohum (multi-seed) çalıştırıcı.
 
-Note on initial hyperparameter defaults:
-    The defaults in `GAConfig` (`population_size=20`, `generations=15`,
-    `search_depth=3`, `mutation_rate=0.25`) and `DEFAULT_SPLIT_SIZES` (`18/12/18`)
-    are initial development settings chosen for fast iteration and testing,
-    compared to the earlier baseline specification (`Population=30`, `Generations=50`,
-    `Depth=4`, `Mutation Rate=1/7`, `Dataset Sizes=30/15/30`). Final hyperparameters
-    will be determined empirically during the Pilot Experiment and tuning phase.
+Başlangıç hiperparametre varsayılanları üzerine not:
+    `GAConfig` içindeki varsayılanlar (`population_size=20`, `generations=15`,
+    `search_depth=3`, `mutation_rate=0.25`) ve `DEFAULT_SPLIT_SIZES` (`18/12/18`),
+    önceki temel belirtime (`Population=30`, `Generations=50`, `Depth=4`,
+    `Mutation Rate=1/7`, `Dataset Sizes=30/15/30`) kıyasla hızlı yineleme ve test
+    için seçilmiş başlangıç geliştirme ayarlarıdır. Nihai hiperparametreler Pilot
+    Deney ve ayarlama (tuning) aşamasında ampirik olarak belirlenecektir.
 """
 
 from __future__ import annotations
@@ -67,6 +67,7 @@ def _assert_no_test_positions(
 ) -> None:
     if isinstance(positions, (str, bytes)) or not isinstance(positions, Sequence) or len(positions) == 0:
         raise ValueError(f"{label} must be a non-empty sequence of PositionSpec or ConnectFourGame.")
+    # Veri sızıntısını önlemek için 'test' bölümündeki pozisyonların eğitim/doğrulamada kullanılması engellenir
     for idx, item in enumerate(positions):
         if isinstance(item, PositionSpec) and item.split == "test":
             raise ValueError(
@@ -84,10 +85,10 @@ def _mean_and_std(values: Sequence[float]) -> tuple[float, float]:
 
 @dataclass(frozen=True)
 class GAConfig:
-    """Configuration parameters for a Real-Coded Genetic Algorithm run.
+    """Gerçek Kodlu Genetik Algoritma (Real-Coded GA) çalıştırması için yapılandırma parametreleri.
 
-    These defaults are initial development parameters; final tuned values are
-    selected empirically in Pilot Experiment.
+    Bu varsayılanlar başlangıç geliştirme parametreleridir; nihai ayarlanmış değerler
+    Pilot Deney aşamasında ampirik olarak seçilir.
     """
 
     population_size: int = 20
@@ -238,7 +239,7 @@ class GAConfig:
 
 @dataclass(frozen=True)
 class GenerationStats:
-    """Per-generation statistics recorded for Generation 0 and generations 1..N."""
+    """Nesil 0 ve 1..N nesilleri için kaydedilen nesil bazlı istatistikler."""
 
     generation: int
     best_fitness: float
@@ -255,7 +256,7 @@ class GenerationStats:
 
 @dataclass(frozen=True)
 class ValidationComparison:
-    """Comparison of evolved weights vs DEFAULT_WEIGHTS on the Validation set."""
+    """Evrimleşmiş ağırlıkların doğrulama (Validation) setinde DEFAULT_WEIGHTS ile karşılaştırması."""
 
     evolved_evaluation: FitnessEvaluation
     default_evaluation: FitnessEvaluation
@@ -266,14 +267,13 @@ class ValidationComparison:
 
 @dataclass(frozen=True)
 class GAResult:
-    """Complete output of a single Genetic Algorithm run.
+    """Tek bir Genetik Algoritma çalıştırmasının tam çıktısı.
 
-    Note:
-        `history` has length `config.generations + 1`, containing Generation 0
-        (the initial hybrid population) followed by evolutionary generations
-        `1 .. config.generations`. `best_chromosome` and `best_train_evaluation`
-        always preserve the best-so-far individual across all generations, even
-        when `elitism_count == 0`.
+    Not:
+        `history` uzunluğu `config.generations + 1` olur; Nesil 0 (başlangıç hibrit
+        popülasyonu) ve ardından `1 .. config.generations` evrim nesillerini içerir.
+        `best_chromosome` ve `best_train_evaluation`, `elitism_count == 0` olsa bile
+        tüm nesiller boyunca şimdiye kadar bulunan en iyi bireyi (best-so-far) her zaman korur.
     """
 
     config: GAConfig
@@ -289,7 +289,7 @@ class GAResult:
 
 @dataclass(frozen=True)
 class MultiSeedGAResult:
-    """Aggregated results across multiple GA random seeds with Validation-based selection."""
+    """Yalnızca doğrulama (Validation) tabanlı seçimle birden fazla GA rastgele tohumu (seed) boyunca toplanan sonuçlar."""
 
     base_config: GAConfig
     seeds: tuple[int, ...]
@@ -309,6 +309,7 @@ class MultiSeedGAResult:
 
 
 def _rank_key(ev: FitnessEvaluation, use_visited_tiebreak: bool) -> float | tuple[float, float]:
+    # Eşitlik bozma (tie-breaking) etkinse ikincil uygunluk (-mean_visited_nodes) devreye girer
     if use_visited_tiebreak:
         return (ev.fitness, ev.secondary_fitness)
     return ev.fitness
@@ -414,6 +415,7 @@ def _compare_with_default_on_validation(
         if default_eval.mean_expanded_nodes > 0.0
         else 0.0
     )
+    # Çok derinlikli modda normalize fitness, tek derinlikte doğrudan ortalama genişletilen düğüm karşılaştırılır
     improved = (
         evolved_eval.fitness > default_eval.fitness
         if config.multi_depth_depths is not None
@@ -433,15 +435,14 @@ def run_ga(
     train_positions: Sequence[PositionSpec | ConnectFourGame],
     val_positions: Sequence[PositionSpec | ConnectFourGame] | None = None,
 ) -> GAResult:
-    """Run the Real-Coded Genetic Algorithm on train_positions with fixed-generation stopping.
+    """Sabit nesil durdurma koşuluyla train_positions üzerinde Gerçek Kodlu Genetik Algoritmayı çalıştırır.
 
-    Notes:
-        - When `elitism_count == 0`, generation-level `best_fitness` is not
-          guaranteed to be non-decreasing across generations, though
-          `GAResult.best_chromosome` still preserves the best-so-far individual
-          across all generations.
-        - When `elitism_count == population_size`, a warning is emitted because
-          no new offspring can be produced.
+    Notlar:
+        - `elitism_count == 0` olduğunda nesil düzeyindeki `best_fitness` değerinin
+          nesiller boyunca azalmayan olması garanti edilmez; ancak `GAResult.best_chromosome`
+          tüm nesiller boyunca şimdiye kadarki en iyi bireyi yine de korur.
+        - `elitism_count == population_size` olduğunda yeni yavru üretilemeyeceği için
+          bir uyarı (warning) verilir.
     """
     if not isinstance(config, GAConfig):
         raise TypeError(f"config must be a GAConfig instance, got {type(config).__name__}.")
@@ -490,7 +491,7 @@ def run_ga(
             [ev.secondary_fitness for ev in evaluations] if config.use_visited_tiebreak else None
         )
 
-        # Elitism: preserve top elitism_count chromosomes untouched
+        # Elitizm: en iyi elitism_count kromozomu değiştirmeden sonraki nesle aktar
         ranked_indices = sorted(
             range(len(population)),
             key=lambda idx: _rank_key(evaluations[idx], config.use_visited_tiebreak),
@@ -500,7 +501,7 @@ def run_ga(
             population[idx] for idx in ranked_indices[: config.elitism_count]
         ]
 
-        # Fill remaining population slots using selection, crossover, and mutation
+        # Kalan popülasyon yuvalarını seçilim, çaprazlama ve mutasyon ile doldur
         while len(next_population) < config.population_size:
             parent1 = tournament_selection(
                 population, fitnesses, config.tournament_size, rng, secondary_fitnesses=secondary_fitnesses
@@ -580,7 +581,7 @@ def run_multi_seed_ga(
     train_positions: Sequence[PositionSpec | ConnectFourGame],
     val_positions: Sequence[PositionSpec | ConnectFourGame],
 ) -> MultiSeedGAResult:
-    """Run GA across multiple random seeds and select final weights using Validation only."""
+    """GA'yı birden fazla rastgele tohum (seed) ile çalıştırır ve nihai ağırlıkları yalnızca Validation üzerinden seçer."""
     if not isinstance(base_config, GAConfig):
         raise TypeError(f"base_config must be GAConfig, got {type(base_config).__name__}.")
     if isinstance(seeds, (str, bytes)) or not isinstance(seeds, Sequence) or len(seeds) == 0:
@@ -596,6 +597,7 @@ def run_multi_seed_ga(
         seed_config = replace(base_config, seed=seed)
         runs.append(run_ga(seed_config, train_positions=train_positions, val_positions=val_positions))
 
+    # Öncelikle doğrulama skoru, eşitlik durumunda eğitim skoru ile en iyi tohum seçilir
     best_run = max(
         runs,
         key=lambda r: (
@@ -634,7 +636,7 @@ def run_multi_seed_ga(
 
 
 def save_weights(weights: MoveOrderingWeights, path: str | Path) -> Path:
-    """Save MoveOrderingWeights to JSON for reproducible reuse by Member 4."""
+    """MoveOrderingWeights ağırlıklarını Member 4 tarafından tekrarlanabilir kullanım için JSON'a kaydeder."""
     if not isinstance(weights, MoveOrderingWeights):
         raise TypeError(f"weights must be MoveOrderingWeights, got {type(weights).__name__}.")
     target = Path(path)
@@ -648,7 +650,7 @@ def save_weights(weights: MoveOrderingWeights, path: str | Path) -> Path:
 
 
 def load_weights(path: str | Path) -> MoveOrderingWeights:
-    """Load and validate MoveOrderingWeights from a JSON file."""
+    """MoveOrderingWeights ağırlıklarını bir JSON dosyasından yükler ve doğrular."""
     source = Path(path)
     raw = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or "weights_vector" not in raw:
@@ -711,7 +713,7 @@ def _ga_result_to_dict(result: GAResult) -> dict[str, Any]:
 
 
 def save_ga_result(result: GAResult, path: str | Path) -> Path:
-    """Save a GAResult (config, seed, weights, history, and stats) to JSON."""
+    """Bir GAResult nesnesini (yapılandırma, tohum, ağırlıklar, geçmiş ve istatistikler) JSON'a kaydeder."""
     if not isinstance(result, GAResult):
         raise TypeError(f"result must be GAResult, got {type(result).__name__}.")
     target = Path(path)
@@ -721,7 +723,7 @@ def save_ga_result(result: GAResult, path: str | Path) -> Path:
 
 
 def save_multi_seed_result(result: MultiSeedGAResult, path: str | Path) -> Path:
-    """Save MultiSeedGAResult (all seed runs, selected weights, and validation stats) to JSON."""
+    """MultiSeedGAResult nesnesini (tüm tohum çalıştırmaları, seçilen ağırlıklar ve doğrulama istatistikleri) JSON'a kaydeder."""
     if not isinstance(result, MultiSeedGAResult):
         raise TypeError(f"result must be MultiSeedGAResult, got {type(result).__name__}.")
     target = Path(path)

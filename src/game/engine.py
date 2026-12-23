@@ -6,6 +6,7 @@ from .board import Board
 from .constants import COLS, EMPTY, PLAYER_1, PLAYER_2, ROWS, GameStatus
 from .exceptions import EmptyHistoryError, GameOverError
 
+# 4'lü dizilim en erken 7. hamlede (1. oyuncunun 4. taşında) oluşabilir
 _MAX_MOVES: int = ROWS * COLS
 _MIN_MOVES_FOR_WIN: int = 7
 
@@ -60,6 +61,7 @@ class ConnectFourGame:
         self._move_history.append((row, col, player))
         move_count = len(self._move_history)
 
+        # En az 7 hamle oynanmadan kazanma mümkün olmadığından gereksiz kontrol atlanır
         if move_count >= _MIN_MOVES_FOR_WIN and self._board.check_win_at(row, col):
             self._winner = player
             self._status = GameStatus.WIN_PLAYER_1 if player == PLAYER_1 else GameStatus.WIN_PLAYER_2

@@ -1,4 +1,4 @@
-"""Genetic operators: Tournament Selection, Arithmetic Crossover, and Per-Gene Gaussian Mutation."""
+"""Genetik operatörler: Turnuva Seçilimi (Tournament Selection), Aritmetik Çaprazlama (Arithmetic Crossover) ve Gen Bazlı Gauss Mutasyonu."""
 
 from __future__ import annotations
 
@@ -74,13 +74,13 @@ def tournament_selection(
     rng: random.Random,
     secondary_fitnesses: Sequence[float] | None = None,
 ) -> Chromosome:
-    """Select one parent via tournament selection without replacement.
+    """Yerine koymadan (without replacement) turnuva seçilimi ile bir ebeveyn seçer.
 
-    Tie-breaking policy:
-        If `secondary_fitnesses` is provided, exact ties in primary `fitnesses`
-        are broken first by higher `secondary_fitnesses` (e.g., `-mean_visited_nodes`).
-        Any remaining ties are broken deterministically in favor of the first
-        candidate drawn by `rng.sample(...)`, preserving full reproducibility.
+    Eşitlik bozma (tie-breaking) politikası:
+        `secondary_fitnesses` sağlanmışsa, birincil `fitnesses` değerindeki tam eşitlikler
+        önce daha yüksek `secondary_fitnesses` (ör. `-mean_visited_nodes`) ile bozulur.
+        Kalan eşitlikler, tam tekrarlanabilirliği korumak için `rng.sample(...)` ile ilk
+        çekilen aday lehine deterministik olarak bozulur.
     """
     valid_rng = _validate_rng(rng)
     if isinstance(population, (str, bytes)) or not isinstance(population, Sequence) or len(population) == 0:
@@ -116,6 +116,7 @@ def tournament_selection(
             f"tournament_size ({valid_size}) cannot exceed population size ({len(population)})."
         )
 
+    # Python'un max() fonksiyonu eşitliklerde ilk gelen adayı koruduğu için deterministik eşitlik bozma sağlanır
     candidate_indices = valid_rng.sample(range(len(population)), valid_size)
     if valid_secondary is None:
         winner_idx = max(candidate_indices, key=lambda idx: valid_fitnesses[idx])
@@ -132,7 +133,7 @@ def arithmetic_crossover(
     bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
     per_gene_alpha: bool = False,
 ) -> tuple[Chromosome, Chromosome]:
-    """Perform whole or per-gene arithmetic crossover between two parent chromosomes."""
+    """İki ebeveyn kromozom arasında tüm vektör veya gen bazlı aritmetik çaprazlama uygular."""
     valid_rng = _validate_rng(rng)
     valid_bounds = validate_bounds(bounds)
     valid_p1 = _validate_chromosome_within_bounds(parent1, valid_bounds, "parent1")
@@ -141,6 +142,7 @@ def arithmetic_crossover(
     if not isinstance(per_gene_alpha, bool):
         raise ValueError(f"per_gene_alpha must be a bool, got {per_gene_alpha!r}.")
 
+    # Çaprazlama gerçekleşmezse ebeveynler doğrudan kopyalanarak aktarılır
     if valid_rng.random() >= valid_rate:
         return (
             Chromosome(genes=valid_p1.genes, bounds=valid_bounds),
@@ -151,6 +153,7 @@ def arithmetic_crossover(
     child2_raw: list[float] = []
     shared_alpha = None if per_gene_alpha else valid_rng.uniform(0.0, 1.0)
 
+    # Tüm genler için tek alpha (whole) veya her gen için bağımsız alpha ile dışbükey birleşim hesaplanır
     for idx in range(VECTOR_LENGTH):
         alpha = valid_rng.uniform(0.0, 1.0) if shared_alpha is None else shared_alpha
         g1 = valid_p1.genes[idx]
@@ -173,7 +176,7 @@ def gaussian_mutation(
     mutation_scale: float | Sequence[float] = 0.1,
     bounds: Sequence[GeneBound] = DEFAULT_GENE_BOUNDS,
 ) -> Chromosome:
-    """Apply per-gene Gaussian mutation scaled by each gene's bound span, then clamp to bounds."""
+    """Her genin sınır genişliğine göre ölçeklenmiş gen bazlı Gauss mutasyonu uygular ve değerleri sınırlara kırpar."""
     valid_rng = _validate_rng(rng)
     valid_bounds = validate_bounds(bounds)
     valid_chrom = _validate_chromosome_within_bounds(chromosome, valid_bounds, "chromosome")
@@ -184,6 +187,7 @@ def gaussian_mutation(
     for idx, bound in enumerate(valid_bounds):
         gene = valid_chrom.genes[idx]
         if valid_rng.random() < valid_rate:
+            # Mutasyon standart sapması genin [lower, upper] aralığı ile orantılıdır
             sigma = scales[idx] * bound.span
             if sigma > 0.0:
                 gene = bound.clamp(gene + valid_rng.gauss(0.0, sigma))
